@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync('index.html','utf8');
-const nodes=Object.fromEntries(['year','series','cards','chart','rows','status'].map(k=>[k,{value:k==='year'?'2569':'',innerHTML:'',replaceChildren(){this.innerHTML=''}}]));
-const seen=[];
+const html=readFileSync(process.argv[2]??'index.html','utf8');
+const nodes=Object.fromEntries(['year','series','cards','chart','rows','status','retry'].map(k=>[k,{value:k==='year'?'2569':'',innerHTML:'',replaceChildren(){this.innerHTML=''}}]));
+const seen=[];let failure='';
 for(const year of [2025,2026]) {
  const ids=[];
  for(const group of ['gold','fuel','stocks']){
@@ -18,9 +18,9 @@ for(const year of [2025,2026]) {
  assert.equal(new Set(ids).size,8);
 }
 vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],{
- document:{getElementById:id=>nodes[id]},
+ document:{getElementById:id=>nodes[id]},AbortSignal,Intl,
  Option:function(label,id){this.value=id},
- fetch:async url=>{seen.push(url);return {ok:true,json:async()=>JSON.parse(readFileSync(url,'utf8'))}}
+ fetch:async url=>{seen.push(url);if(failure==='all'||failure&&url.includes(failure))return {ok:false};return {ok:true,json:async()=>JSON.parse(readFileSync(url,'utf8'))}}
 });
 await new Promise(resolve=>setImmediate(resolve));
 assert.ok(nodes.cards.innerHTML.includes('value up')&&nodes.cards.innerHTML.includes('value down')&&nodes.cards.innerHTML.includes('value flat'));
@@ -28,4 +28,15 @@ assert.match(nodes.rows.innerHTML,/49,300/);
 nodes.year.value='2568';await nodes.year.onchange();assert.match(nodes.rows.innerHTML,/47,100/);
 nodes.series.value='ant';nodes.series.onchange();assert.match(nodes.rows.innerHTML,/99.00 USD/);
 assert.equal(seen.length,6);
+failure='fuel';await nodes.year.onchange();
+assert.match(nodes.status.textContent,/บางหมวด/);
+assert.match(nodes.rows.innerHTML,/99.00 USD/);
+assert.equal(nodes.retry.hidden,false);
+failure='all';await nodes.year.onchange();
+assert.match(nodes.status.textContent,/โหลดข้อมูลของปีนี้ไม่ได้/);
+assert.equal(nodes.series.disabled,true);
+failure='';await nodes.retry.onclick();
+assert.equal(nodes.retry.hidden,true);
+assert.match(nodes.rows.innerHTML,/47,100|99.00 USD/);
+console.log('PASS failure isolation and retry');
 console.log('PASS: six data files, color states, year and series selectors');
