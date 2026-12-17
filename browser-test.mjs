@@ -11,6 +11,7 @@ const until=async(fn)=>{for(let n=0;n<120;n++){const r=fn();if(r)return r;await 
 const check=(x,msg)=>{if(!x)throw Error(msg);};
 for(const width of [390,1280]){
   localStorage.removeItem('market-year-language');
+  localStorage.setItem('market-year-theme','light');
   const frame=document.createElement('iframe');
   frame.width=width;frame.height=920;frame.src='/index.html?fail=1';document.body.append(frame);
   const find=s=>frame.contentDocument?.querySelector(s);
@@ -20,7 +21,16 @@ for(const width of [390,1280]){
   };
   await until(()=>find('#official-retry')?.hidden===false);
   check(find('main > section')?.id==='daily-2026-12-17','daily snapshot must be first');
-  check([...frame.contentDocument.querySelectorAll('.daily-quotes dd')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
+  check([...frame.contentDocument.querySelectorAll('.daily-quotes .quote')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
+  check(find('#previous-date').textContent.includes('16 ธ.ค. 2569'),'day before the Bangkok report');
+  const dailyChanges=()=>[...frame.contentDocument.querySelectorAll('.daily-quotes small')].map(el=>el.firstChild.textContent);
+  check(dailyChanges().join('|')==='เพิ่มขึ้น +50|เพิ่มขึ้น +50|คงที่ 0.00|คงที่ 0.00|คงที่ 0.00|คงที่ 0.00','Thai close-to-snapshot changes');
+  if(width===390) {
+    const panel=find('#monthly').getBoundingClientRect(), viewport=frame.contentWindow.innerHeight;
+    check(panel.top>=viewport-1 && find('.fuel .snapshot-meta').getBoundingClientRect().bottom<viewport,
+      'mobile first screen is reserved for daily prices and timestamps');
+    check(find('#jump-monthly').getBoundingClientRect().bottom<=viewport,'link to monthly prices in first screen');
+  }
   check(find('#snapshot-gold-time').dateTime==='2026-12-17T09:28:00+07:00','gold announced time, not report time');
   check(find('#snapshot-fuel-time').dateTime==='2026-12-12T05:00:00+07:00','OR effective day, not report day');
   check(!find('#official-status strong') && find('#official-table').hidden,'Failure must not show any price');
@@ -41,6 +51,7 @@ for(const width of [390,1280]){
   find('#calc-gold').click();
   find('#presets button').click();
   check(find('#result').textContent.includes('14,737.50') && find('#result').textContent.includes('14,787.50'),'quarter baht gold');
+  check(find('#presets [aria-pressed=true]')?.value==='0.25','selected gold preset');
   find('#close-calc').click();
   find('#official-retry').click();
   await until(()=>find('#official-status strong'));
@@ -50,11 +61,16 @@ for(const width of [390,1280]){
   check(find('.primary-line').querySelectorAll('circle').length===9,'no invented monthly points');
   find('#compare').click();
   check(find('.secondary').querySelectorAll('circle').length===12,'overlay second year');
+  const series=find('#plot-image svg');
+  find('#cursor').focus();
   input('#cursor',10);
   check(!find('#official-status strong') && !find('.primary-line .chosen') &&
     find('#official-status').textContent.includes('ไม่มีข้อมูล'),'October gap remains empty');
   input('#cursor',4);
   check(find('#official-status strong').textContent==='44.13','select April');
+  check(series===find('#plot-image svg') && find('#cursor')===frame.contentDocument.activeElement,'scrubbing retains graph and keyboard focus');
+  check(find('.primary-line .chosen')?.dataset.month==='4' && find('.secondary .chosen')?.dataset.month==='4' &&
+    find('[data-tick].active')?.dataset.tick==='4' && find('#cursor').getAttribute('aria-valuetext').includes('44.13'),'both markers, axis and spoken price follow selection');
   find('[data-grade=e20]').click();
   check(find('#official-product').value==='e20' && find('#official-status strong').textContent==='36.68','select grade from comparison');
   input('#cursor',9);
@@ -66,6 +82,16 @@ for(const width of [390,1280]){
   check(find('#official-table').open,'accessible data table');
   find('#en').click();
   await until(()=>find('#daily-snapshot-title').textContent==='Daily gold and fuel prices');
+  check(dailyChanges()[1]==='Up +50' && dailyChanges()[2]==='Flat 0.00','English daily changes');
+  const diesel=find('#snapshot-diesel').nextElementSibling;
+  diesel.dataset.previous='39.34';
+  find('#th').click();
+  check(diesel.querySelector('.down')?.textContent.includes('ลดลง −0.70'),'negative change with label and sign');
+  delete diesel.dataset.previous;
+  find('#en').click();
+  check(dailyChanges()[2]==='No prior price','a missing comparison is not a flat price');
+  diesel.dataset.previous='38.64';
+  find('#en').click();
   check(find('#official-year').value==='2025' && find('#official-product').value==='g91','language keeps filters');
   check(find('#cursor').value==='9' && find('#compare').checked,'language keeps month and comparison');
   check(find('#csv').download==='eppo-g91-2025.csv','download reflects selected series');
@@ -87,7 +113,7 @@ const server=createServer(async(req,res)=>{
   const path=url.pathname;
   if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
   if(path==='/mock-or'){res.end('OR board test stand-in');return;}
-  if(!/^\/(index\.html|assets\/(board\.css|official-fuel\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|official-fuel\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path.endsWith('.json') && fail){fail=false;res.writeHead(503);res.end();return;}
   if(url.searchParams.has('fail'))fail=true;
   try{

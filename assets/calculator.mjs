@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 
 // Use the displayed daily observation, never a historical monthly average.
-const rate = id => Number($('snapshot-'+id).nextElementSibling.textContent.replaceAll(',',''));
+export const rate = id => Number($('snapshot-'+id).nextElementSibling.querySelector('.quote').textContent.replaceAll(',',''));
 // Both locales display a decimal point and comma-grouped thousands.
 export function readAmount(text) {
   const value = text.trim();
@@ -21,6 +21,9 @@ export function setupCalculator(t, grades, money) {
     const text = amount.value;
     amounts[mode] = text;
     const n = readAmount(text);
+    for (const preset of $('presets').children) {
+      preset.setAttribute('aria-pressed', Number(preset.value) === n);
+    }
     amount.setAttribute('aria-invalid', text !== '' && n === null);
     if (n === null) {
       result.textContent = t('กรอกค่ามากกว่า 0 และน้อยกว่า 10 ล้าน ใช้จุดทศนิยมได้ถึง 4 ตำแหน่ง','Enter a positive amount below 10 million, with up to four decimal places.');

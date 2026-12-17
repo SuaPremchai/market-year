@@ -1,0 +1,56 @@
+/* Every control works without motion. Keep drag and keyboard input synchronous. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior:smooth;
+    --settle:cubic-bezier(.2,.8,.24,1);
+    --slide:cubic-bezier(.22,.9,.25,1.08);
+  }
+  .language::before,.modes::before,#compare::before {
+    transition:transform 240ms var(--slide), background-color 170ms;
+  }
+  button,summary,select,#compare {
+    transition:background-color 160ms, color 140ms, opacity 150ms, scale 170ms var(--settle);
+  }
+  button:active, select:active { scale:.966; transition-duration:75ms }
+  .icon:active,#compare:active { scale:.92 }
+  body,header,.daily-grid,.daily article,.official,.language,.modes,.fuel,.history-bar,.history,#grades {
+    transition:background-color 170ms, color 160ms, border-color 170ms;
+  }
+  #theme svg { transition:transform 340ms var(--settle) }
+  :root[data-theme=dark] #theme svg { transform:rotate(90deg) }
+  .expand { transition:transform 200ms var(--settle) }
+  #grade-list svg { transition:color 170ms }
+  #plot-image .guide { transition:transform 110ms var(--settle) }
+  #official-chart:has(#cursor:active) .guide { transition:none }
+  #plot-image circle { transition:r 140ms var(--settle), stroke 140ms }
+  #plot-image .active { transition:fill 140ms }
+
+  /* Native disclosure and dialog semantics, including Escape and focus restoration. */
+  @supports (interpolate-size:allow-keywords) {
+    details::details-content {
+      interpolate-size:allow-keywords;
+      overflow:clip; block-size:0; opacity:0;
+      transition:block-size 250ms var(--settle), opacity 170ms, content-visibility 250ms allow-discrete;
+    }
+    details[open]::details-content { block-size:auto; opacity:1 }
+  }
+  dialog {
+    --entry:translateY(12px) scale(.97);
+    opacity:0; transform:var(--entry);
+    transition:opacity 170ms, transform 240ms var(--settle), display 240ms allow-discrete, overlay 240ms allow-discrete;
+  }
+  dialog[open] { opacity:1; transform:none }
+  dialog::backdrop {
+    opacity:0;
+    transition:opacity 210ms, display 240ms allow-discrete, overlay 240ms allow-discrete;
+  }
+  dialog[open]::backdrop { opacity:1 }
+  @media (max-width:740px) {
+    dialog { --entry:translateY(100%) }
+    dialog[open] { transition-duration:200ms,310ms,310ms,310ms }
+  }
+  @starting-style {
+    dialog[open] { opacity:0; transform:var(--entry) }
+    dialog[open]::backdrop { opacity:0 }
+  }
+}
