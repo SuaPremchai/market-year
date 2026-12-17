@@ -1,47 +1,75 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Market Year · ต้นแบบ</title>
 <style>
 :root{color-scheme:dark;--paper:#101a29;--ink:#edf3fa;--muted:#a7b5c7;--edge:#2b394d;--lime:#7ee3b0;--red:#ff919d;--accent:#e9bd73}*{box-sizing:border-box}body{margin:0;background:#09111e;color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:clamp(16px,4vw,50px)}header{border-top:3px solid var(--accent);padding-top:24px}header span{color:var(--accent);font-weight:700;letter-spacing:.14em;font-size:.8rem}h1{font-size:clamp(2rem,6vw,3.45rem);line-height:1.05;margin:.3em 0}p,small{color:var(--muted)}.toolbar,.cards{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.toolbar label{flex:1 1 150px;font-size:.9rem;color:var(--muted)}select{width:100%;background:var(--paper);color:var(--ink);padding:10px;border:1px solid var(--edge);border-radius:7px;font:inherit}select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.card,.chart{background:var(--paper);border:1px solid var(--edge);border-radius:12px;padding:16px}.card{flex:1 1 180px}.value{display:block;font-size:clamp(1.65rem,5vw,2.25rem);font-variant-numeric:tabular-nums}.up{color:var(--lime)}.down{color:var(--red)}.flat{color:#fff}h2{font-size:1.2rem;margin:0 0 6px}svg{width:100%;display:block;margin:10px 0;overflow:visible}.chart text{fill:var(--muted);font:16px system-ui}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:9px;border-top:1px solid var(--edge)}caption{text-align:left;padding:8px;font-weight:700}
+select,button{min-height:44px}button:focus-visible, a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button{background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:7px;padding:8px 15px;font:inherit}#status:not(:empty){padding:10px 12px;border-left:3px solid var(--accent)}[hidden]{display:none!important}.snap-label{font-size:.84rem;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}summary{cursor:pointer;min-height:44px;padding-block:10px;color:var(--accent)}
 </style>
 <main><header><span>MARKET YEAR / DEMO</span><h1>ทอง น้ำมัน หุ้น</h1><p>ตัวอย่างหน้าสรุปรายวันและกราฟรายปี · ข้อมูลจำลองทั้งหมด ไม่ใช่ราคาตลาด</p></header>
-<p id="status" role="status"></p><div id="cards" class="cards"></div><section class="chart" aria-labelledby="heading"><h2 id="heading">ดูย้อนหลัง</h2>
+<div class="snap-label">ข้อมูลจำลอง · ไม่ใช่ราคาตลาด</div><p id="status" role="status" aria-live="polite"></p><button id="retry" type="button" hidden>ลองโหลดข้อมูลอีกครั้ง</button><div id="cards" class="cards"></div><section class="chart" aria-labelledby="heading"><h2 id="heading">ดูย้อนหลัง</h2>
 <div class="toolbar"><label>ปี<select id="year"><option value="2569">2569</option><option value="2568">2568</option></select></label><label>ชุดข้อมูล<select id="series"></select></label></div>
-<div id="chart"></div><small>ตัวอย่างเก็บหนึ่งค่าต่อวันตามรอบรายงาน ไม่ใช่ราคาปิดทุกสินทรัพย์</small><div class="table-wrap"><table><caption>ข้อมูลที่ใช้วาดกราฟ</caption><thead><tr><th scope="col">วันที่</th><th scope="col">ราคา</th></tr></thead><tbody id="rows"></tbody></table></div></section><section class="chart" style="margin-top:24px"><h2>ราคาน้ำมันจากต้นทาง</h2><p>กระดานราคาของ OR ไม่ใช่ข้อมูลในกราฟตัวอย่าง</p><a style="color:var(--accent)" href="https://www.pttor.com/news/oil-price">เปิดราคาจาก OR</a><iframe style="display:block;width:100%;height:420px;border:0;margin-top:10px;background:white" loading="lazy" title="กระดานราคาน้ำมัน OR" src="https://www.pttor.com/oil_price_board?lang=th"></iframe></section></main>
+<div id="chart" aria-live="polite"></div><small>ตัวอย่างเก็บหนึ่งค่าต่อวันตามรอบรายงาน ไม่ใช่ราคาปิดทุกสินทรัพย์</small><details><summary>เปิดตารางข้อมูลย้อนหลัง</summary><div class="table-wrap"><table><caption>ข้อมูลที่ใช้วาดกราฟ</caption><thead><tr><th scope="col">วันที่</th><th scope="col">ราคา</th></tr></thead><tbody id="rows"></tbody></table></div></details></section><section class="chart" style="margin-top:24px"><h2>ราคาน้ำมันจากต้นทาง</h2><p>กระดานราคาของ OR ไม่ใช่ข้อมูลในกราฟตัวอย่าง</p><a style="color:var(--accent)" href="https://www.pttor.com/news/oil-price">เปิดราคาจาก OR</a><iframe style="display:block;width:100%;height:420px;border:0;margin-top:10px;background:white" loading="lazy" title="กระดานราคาน้ำมัน OR" src="https://www.pttor.com/oil_price_board?lang=th"></iframe></section></main>
 <script>
 let data=[];
+const groups={
+ gold:{goldBuy:['ทองแท่ง · รับซื้อ','บาท'],goldSell:['ทองแท่ง · ขายออก','บาท']},
+ fuel:{diesel:['ดีเซล B7','บาท/ลิตร'],g95:['แก๊สโซฮอล์ 95','บาท/ลิตร'],g91:['แก๊สโซฮอล์ 91','บาท/ลิตร'],e20:['แก๊สโซฮอล์ E20','บาท/ลิตร']},
+ stocks:{mu:['MU','USD'],ant:['ANT','USD']}
+};
+function readGroup(body,group,year){
+ const names=groups[group];
+ if(body.year!==year||body.demo!==true||!Array.isArray(body.series)||body.series.length!==Object.keys(names).length)throw Error('invalid dataset');
+ const ids=new Set();
+ return body.series.map(({id,points})=>{
+  if(!Object.hasOwn(names,id)||ids.has(id)||!Array.isArray(points)||points.length<2||points.length>366)throw Error('invalid series');
+  ids.add(id);let prev='';
+  const values=points.map(({date,value})=>{
+   if(typeof date!=='string'||!date.startsWith(year+'-')||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||date<=prev||typeof value!=='number'||!Number.isFinite(value)||value<=0)throw Error('invalid observation');
+   const d=new Date(date);if(Number.isNaN(+d)||d.toISOString().slice(0,10)!==date)throw Error('invalid date');
+   prev=date;return value;
+  });
+  return [id,...names[id],values,points.map(p=>p.date)];
+ });
+}
+const shortDate=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',timeZone:'UTC'});
 const $=id=>document.getElementById(id), years=$('year'), series=$('series');
 const fmt=(n,id)=>n.toLocaleString('th-TH',{minimumFractionDigits:id.startsWith('gold')?0:2,maximumFractionDigits:2});
 const status=(a,b)=>a>b?['up','▲ เพิ่มขึ้น']:a<b?['down','▼ ลดลง']:['flat','● คงที่'];
 
 function draw(){
  if(!data.length)return;
- $('cards').innerHTML=['goldSell','diesel','mu','ant'].map(id=>{
+ $('cards').innerHTML=['goldSell','diesel','mu','ant'].filter(id=>data.some(d=>d[0]===id)).map(id=>{
   const d=data.find(x=>x[0]===id),v=d[3],a=v.at(-1),b=v.at(-2),[c,t]=status(a,b);
   const pct=(a/b-1)*100, sign=pct>0?'+':pct<0?'−':'';
   return '<div class="card"><small>'+d[1]+'</small><strong class="value '+c+'">'+fmt(a,id)+'</strong><small>'+d[2]+' · '+t+' '+sign+Math.abs(pct).toFixed(2)+'%</small></div>';
  }).join('');
- const [id,label,unit,...v]=data.find(d=>d[0]===series.value), vals=v[0], min=Math.min(...vals),max=Math.max(...vals);
- const p=vals.map((a,j)=>[14+j*108,151-128*(a-min)/(max-min||1)]);
- $('chart').innerHTML='<svg viewBox="0 0 570 190" role="img" aria-label="กราฟราคาตัวอย่าง '+label+'">'+[25,67,109,151].map(y=>'<path d="M 14 '+y+' H 554" stroke="#2b394d"/>').join('')+'<polyline fill="none" stroke="#e9bd73" stroke-width="3" points="'+p.map(q=>q.join(',')).join(' ')+'"/>'+p.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#e9bd73"/>').join('')+'<text x="14" y="179">1 ธ.ค.</text><text x="503" y="179">6 ธ.ค.</text></svg>';
- $('rows').innerHTML=vals.map((n,j)=>'<tr><td>'+(j+1)+' ธ.ค. '+years.value+'</td><td>'+fmt(n,id)+' '+unit+'</td></tr>').reverse().join('');
+ const [id,label,unit,vals,dates]=data.find(d=>d[0]===series.value), min=Math.min(...vals),max=Math.max(...vals);
+ const p=vals.map((a,j)=>[14+j*540/(vals.length-1),151-128*(a-min)/(max-min||1)]);
+ $('chart').innerHTML='<svg viewBox="0 0 570 190" role="img" aria-label="กราฟราคาตัวอย่าง '+label+'">'+[25,67,109,151].map(y=>'<path d="M 14 '+y+' H 554" stroke="#2b394d"/>').join('')+'<polyline fill="none" stroke="#e9bd73" stroke-width="3" points="'+p.map(q=>q.join(',')).join(' ')+'"/>'+p.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#e9bd73"/>').join('')+'<text x="14" y="179">'+shortDate.format(new Date(dates[0]))+'</text><text text-anchor="end" x="554" y="179">'+shortDate.format(new Date(dates.at(-1)))+'</text></svg>';
+ $('rows').innerHTML=vals.map((n,j)=>'<tr><td>'+shortDate.format(new Date(dates[j]))+' '+years.value+'</td><td>'+fmt(n,id)+' '+unit+'</td></tr>').reverse().join('');
 }
 let generation=0;
 async function loadYear(){
  const gen=++generation,y=Number(years.value)-543,prior=series.value,s=$('status');
- s.textContent='กำลังโหลดข้อมูลตัวอย่าง…';
+ s.textContent='กำลังโหลดข้อมูลตัวอย่าง…';$('retry').hidden=true;
  $('cards').replaceChildren();$('chart').replaceChildren();$('rows').replaceChildren();series.disabled=true;
  try{
-  const entries=await Promise.all(['gold','fuel','stocks'].map(async group=>{
-   const response=await fetch('./data/'+y+'/'+group+'.json');
-   if(!response.ok)throw new Error('data unavailable');
-   const body=await response.json();
-   if(body.year!==y||body.demo!==true)throw new Error('unexpected dataset');
-   return body.series;
-  }));
-  if(gen!==generation)return;
-  data=entries.flat().map(({id,label,unit,points})=>[id,label,unit,points.map(p=>p.value)]);
-  series.replaceChildren(...data.map(([id,label])=>new Option(label,id)));series.value=data.some(([id])=>id===prior)?prior:'goldSell';
-  series.disabled=false;s.textContent='';draw();
- }catch(e){if(gen===generation){data=[];s.textContent='ยังโหลดข้อมูลตัวอย่างของปีนี้ไม่ได้ ลองเลือกปีใหม่';}}
+  const names=Object.keys(groups);
+ const results=await Promise.allSettled(names.map(async group=>{
+  const response=await fetch('./data/'+y+'/'+group+'.json',{signal:AbortSignal.timeout(7000)});
+  if(!response.ok)throw Error('data unavailable');
+  return readGroup(await response.json(),group,y);
+ }));
+ if(gen!==generation)return;
+ data=results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
+ const unavailable=results.filter(r=>r.status==='rejected').length;
+ if(!data.length)throw Error('no data');
+ series.replaceChildren(...data.map(([id,label])=>new Option(label,id)));
+ series.value=data.some(([id])=>id===prior)?prior:data.some(d=>d[0]==='goldSell')?'goldSell':data[0][0];
+ series.disabled=false;
+ s.textContent=unavailable?'บางหมวดโหลดไม่ได้ ยังดูหมวดที่พร้อมได้':'';
+ $('retry').hidden=!unavailable;
+ draw();
+ }catch(e){if(gen===generation){data=[];s.textContent='โหลดข้อมูลของปีนี้ไม่ได้';$('retry').hidden=false;}}
+
 }
-years.onchange=loadYear;series.onchange=draw;loadYear();
+years.onchange=loadYear;series.onchange=draw;$('retry').onclick=loadYear;loadYear();
 </script>
