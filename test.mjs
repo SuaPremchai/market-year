@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const {parseOfficialFuel, dailyChange} = await import('./assets/official-fuel.mjs');
+const {parseOfficialFuel, dailyChange, isSnapshotToday, todayLabelLifetime} = await import('./assets/official-fuel.mjs');
 const snapshot = JSON.parse(readFileSync('data/eppo-fuel-monthly.json', 'utf8'));
 const official = parseOfficialFuel(snapshot);
 assert.equal(official[2025].diesel.length, 12);
@@ -49,3 +49,13 @@ for (const input of ['','0','-1','1e3','Infinity','12,5','1.23456','10000000','<
 assert.equal(readAmount('1,000.50'),1000.5);
 assert.equal(readAmount('0.25'),0.25);
 console.log('PASS: gaps, adjacent month and year boundaries, CSV, calculator input');
+
+const report = '2026-12-17T09:30:00+07:00';
+assert.equal(isSnapshotToday(report,new Date('2026-12-16T16:59:59Z')),false);
+assert.equal(isSnapshotToday(report,new Date('2026-12-16T17:00:00Z')),true);
+assert.equal(isSnapshotToday(report,new Date('2026-12-17T16:59:59Z')),true);
+assert.equal(isSnapshotToday(report,new Date('2026-12-17T17:00:00Z')),false);
+console.log('PASS: Today follows midnight in Bangkok, including stale snapshots');
+assert.equal(todayLabelLifetime(report,new Date('2026-12-17T16:59:59.999Z')),1);
+assert.equal(todayLabelLifetime(report,new Date('2026-12-17T17:00:00Z')),0);
+assert.equal(todayLabelLifetime(report,new Date('2026-12-16T17:00:00Z')),86400000);

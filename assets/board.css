@@ -410,3 +410,30 @@ dialog label,#fuel-picker span { font-size:.9rem; font-weight:550 }
   .daily h3:lang(en) { font-size:.9rem }
   .snapshot-meta,.snapshot-meta a { min-height:30px }
 }
+
+/* Period labels distinguish today's snapshot from the monthly series without relying on color. */
+.period-tag {
+  display:inline-flex; flex:none; align-items:center; gap:4px;
+  padding:2px 9px; border-radius:6px; line-height:1.4;
+  font-size:.8125rem; font-weight:650; letter-spacing:0;
+}
+.period-tag--daily { background:var(--tint); color:var(--accent) }
+.period-tag--daily[data-today=true]::before {
+  content:""; width:6px; height:6px; border-radius:50%; background:currentColor;
+}
+.period-tag--monthly { background:var(--control); color:var(--ink) }
+.history-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 9px }
+.history-heading h2 { font-weight:700 }
+.daily-quotes .quote { font-weight:720 }
+.snapshot-date time { color:var(--secondary); font-weight:600 }
+#previous-date { padding-left:0; font-weight:450 }
+#official-description { margin-top:6px }
+@media (max-width:740px) {
+  .section-title { gap:6px }
+  .snapshot-date { gap:2px }
+  .snapshot-date > p:first-child { flex-wrap:wrap; gap:4px 8px }
+  .history-heading h2 { font-size:1.25rem }
+  .jump[href="#monthly"] span {
+    border-bottom:1px solid currentColor; font-weight:650;
+  }
+}

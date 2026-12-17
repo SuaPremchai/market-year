@@ -23,6 +23,11 @@ for(const width of [390,1280]){
   check(find('main > section')?.id==='daily-2026-12-17','daily snapshot must be first');
   check([...frame.contentDocument.querySelectorAll('.daily-quotes .quote')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
   check(find('#previous-date').textContent.includes('16 ธ.ค. 2569'),'day before the Bangkok report');
+  const period=find('#daily-period');
+  check((period.dataset.today==='true' && period.textContent==='วันนี้') ||
+    (period.dataset.today==='false' && period.textContent==='รายวัน'),'Thai daily period label');
+  check(find('#monthly-period').textContent==='รายเดือน','monthly section marker');
+  check(getComputedStyle(find('.quote')).fontWeight>=650,'quote has visual priority');
   const dailyChanges=()=>[...frame.contentDocument.querySelectorAll('.daily-quotes small')].map(el=>el.firstChild.textContent);
   check(dailyChanges().join('|')==='เพิ่มขึ้น +50|เพิ่มขึ้น +50|คงที่ 0.00|คงที่ 0.00|คงที่ 0.00|คงที่ 0.00','Thai close-to-snapshot changes');
   if(width===390) {
@@ -82,6 +87,8 @@ for(const width of [390,1280]){
   check(find('#official-table').open,'accessible data table');
   find('#en').click();
   await until(()=>find('#daily-snapshot-title').textContent==='Daily gold and fuel prices');
+  check(find('#monthly-period').textContent==='Monthly' &&
+    ['Today','Daily'].includes(find('#daily-period').textContent),'English period labels');
   check(dailyChanges()[1]==='Up +50' && dailyChanges()[2]==='Flat 0.00','English daily changes');
   const diesel=find('#snapshot-diesel').nextElementSibling;
   diesel.dataset.previous='39.34';
