@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Market Year · ราคาทองและน้ำมัน</title>
-  <link rel="icon" href="./assets/mark.svg">
+  <link rel="icon" href="./assets/mark.svg?v=motion">
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/inter.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/plex-thai-600.woff2" crossorigin>
   <script>
     try {
-      if (localStorage.getItem('market-year-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      document.documentElement.dataset.theme = localStorage.getItem('market-year-theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch {}
   </script>
-  <link rel="stylesheet" href="./assets/board.css?v=reader">
-  <script type="module" src="./assets/official-fuel.mjs?v=reader"></script>
+  <link rel="stylesheet" href="./assets/board.css?v=motion">
+  <link rel="stylesheet" href="./assets/motion.css">
+  <script type="module" src="./assets/official-fuel.mjs?v=motion"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -27,9 +29,9 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
   </svg>
-  <header>
+  <header id="top">
     <div class="container bar">
-      <h1 lang="en"><img src="./assets/mark.svg" width="34" height="32" alt="">Market Year</h1>
+      <h1 lang="en"><img src="./assets/mark.svg?v=motion" width="34" height="32" alt="">Market Year</h1>
       <button class="primary" id="open-calculator" aria-haspopup="dialog">
         <svg aria-hidden="true"><use href="#calculator"/></svg><span id="calc-name">คำนวณราคา</span>
       </button>
@@ -43,22 +45,29 @@
     </div>
   </header>
   <main class="container">
-    <section class="daily" id="daily-2026-12-17" aria-labelledby="daily-snapshot-title">
+    <section class="daily" data-previous-date="2026-12-16" id="daily-2026-12-17" aria-labelledby="daily-snapshot-title">
       <div class="section-title">
         <h2 id="daily-snapshot-title">ราคาทองและน้ำมันรายวัน</h2>
-        <p class="snapshot-date">
-          <svg aria-hidden="true"><use href="#calendar"/></svg>
-          <time id="snapshot-date" datetime="2026-12-17T09:30:00+07:00">17 ธ.ค. 2569 · รอบ 09:30 น. (ไทย)</time>
-        </p>
+        <div class="snapshot-date">
+          <p>
+            <svg aria-hidden="true"><use href="#calendar"/></svg>
+            <time id="snapshot-date" datetime="2026-12-17T09:30:00+07:00">17 ธ.ค. 2569 · รอบ 09:30 น. (ไทย)</time>
+          </p>
+          <p id="previous-date"></p>
+        </div>
       </div>
       <div class="daily-grid">
         <article class="gold" aria-labelledby="snapshot-gold">
-          <img class="art" src="./assets/gold.svg" alt="">
-          <h3 id="snapshot-gold">ทองคำแท่ง 96.5%</h3>
-          <p class="unit" id="snapshot-gold-unit">บาทต่อทองคำ 1 บาท</p>
+          <div class="asset-title">
+            <img class="art" src="./assets/gold.svg?v=motion" alt="">
+            <div>
+              <h3 id="snapshot-gold">ทองคำแท่ง 96.5%</h3>
+              <p class="unit" id="snapshot-gold-unit">บาทต่อทองคำ 1 บาท</p>
+            </div>
+          </div>
           <dl class="daily-quotes">
-            <div><dt id="snapshot-buy">ร้านรับซื้อ</dt><dd>58,950</dd></div>
-            <div><dt id="snapshot-sell">ร้านขายออก</dt><dd>59,150</dd></div>
+            <div><dt id="snapshot-buy">ร้านรับซื้อ</dt><dd data-previous="58900"><span class="quote">58,950</span></dd></div>
+            <div><dt id="snapshot-sell">ร้านขายออก</dt><dd data-previous="59100"><span class="quote">59,150</span></dd></div>
           </dl>
           <p class="snapshot-meta">
             <time id="snapshot-gold-time" data-issue="2" datetime="2026-12-17T09:28:00+07:00">ประกาศครั้งที่ 2 เวลา 09:28 น.</time>
@@ -66,14 +75,18 @@
           </p>
         </article>
         <article class="fuel" aria-labelledby="snapshot-fuel">
-          <img class="art" src="./assets/pump.svg" alt="">
-          <h3 id="snapshot-fuel">PTT Station · กทม. และปริมณฑล</h3>
-          <p class="unit" id="snapshot-fuel-unit">บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)</p>
+          <div class="asset-title">
+            <img class="art" src="./assets/pump.svg?v=motion" alt="">
+            <div>
+              <h3 id="snapshot-fuel">PTT Station · กทม. และปริมณฑล</h3>
+              <p class="unit" id="snapshot-fuel-unit">บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)</p>
+            </div>
+          </div>
           <dl class="daily-quotes">
-            <div><dt id="snapshot-diesel">ดีเซล B7</dt><dd>38.64</dd></div>
-            <div><dt id="snapshot-g95">แก๊สโซฮอล์ 95</dt><dd>38.19</dd></div>
-            <div><dt id="snapshot-g91">แก๊สโซฮอล์ 91</dt><dd>37.82</dd></div>
-            <div><dt id="snapshot-e20">แก๊สโซฮอล์ E20</dt><dd>29.60</dd></div>
+            <div><dt id="snapshot-diesel">ดีเซล B7</dt><dd data-previous="38.64"><span class="quote">38.64</span></dd></div>
+            <div><dt id="snapshot-g95">แก๊สโซฮอล์ 95</dt><dd data-previous="38.19"><span class="quote">38.19</span></dd></div>
+            <div><dt id="snapshot-g91">แก๊สโซฮอล์ 91</dt><dd data-previous="37.82"><span class="quote">37.82</span></dd></div>
+            <div><dt id="snapshot-e20">แก๊สโซฮอล์ E20</dt><dd data-previous="29.60"><span class="quote">29.60</span></dd></div>
           </dl>
           <p class="snapshot-meta">
             <time id="snapshot-fuel-time" datetime="2026-12-12T05:00:00+07:00">มีผลตั้งแต่ 12 ธ.ค. 2569 เวลา 05:00 น.</time>
@@ -81,9 +94,10 @@
           </p>
         </article>
       </div>
+      <a class="jump" href="#monthly"><span id="jump-monthly">ดูราคาน้ำมันรายเดือน</span><svg aria-hidden="true"><use href="#chevron"/></svg></a>
     </section>
 
-    <section class="official" aria-labelledby="official-title">
+    <section id="monthly" class="official" aria-labelledby="official-title">
       <div class="history-bar">
         <div>
           <h2 id="official-title">ราคาน้ำมันย้อนหลังรายเดือน</h2>
@@ -105,7 +119,7 @@
           <div class="readout">
             <div id="official-status" role="status" aria-atomic="true">กำลังโหลดข้อมูล สนพ.…</div>
             <button class="primary" id="official-retry" hidden>ลองใหม่</button>
-            <label id="compare-label" hidden><input type="checkbox" id="compare"><span id="compare-title"></span></label>
+            <label id="compare-label" hidden><input type="checkbox" role="switch" id="compare"><span id="compare-title"></span></label>
           </div>
           <div id="official-chart" hidden>
             <div id="plot-image" aria-hidden="true"></div>
@@ -150,6 +164,7 @@
         <a href="https://www.nasdaq.com/market-activity/stocks/ant" lang="en">Nasdaq · ANT<svg aria-hidden="true"><use href="#out"/></svg></a>
       </div>
     </section>
+    <a class="jump" href="#top"><span id="jump-daily">กลับไปราคารายวัน</span><svg aria-hidden="true"><use href="#chevron"/></svg></a>
   </main>
 
   <dialog id="calc" aria-labelledby="calc-title">

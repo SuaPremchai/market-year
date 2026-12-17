@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const {parseOfficialFuel} = await import('./assets/official-fuel.mjs');
+const {parseOfficialFuel, dailyChange} = await import('./assets/official-fuel.mjs');
 const snapshot = JSON.parse(readFileSync('data/eppo-fuel-monthly.json', 'utf8'));
 const official = parseOfficialFuel(snapshot);
 assert.equal(official[2025].diesel.length, 12);
@@ -17,6 +17,15 @@ for (const change of [
   assert.throws(() => parseOfficialFuel(bad));
 }
 console.log('PASS: official monthly fuel snapshot, boundaries, units and malformed rows');
+const compared = (prior, current, value) => dailyChange('2026-12-17T09:30:00+07:00',prior,current,value);
+assert.equal(compared('2026-12-16',58950,58900),50);
+assert.equal(compared('2026-12-16',38.64,39.34),-0.70);
+assert.equal(compared('2026-12-16',38.19,38.19),0);
+assert.equal(compared('2026-12-15',58950,58900),null);
+assert.equal(compared('2026-12-17',58950,58900),null);
+for (const absent of [undefined,null,NaN,0,-1]) assert.equal(compared('2026-12-16',38.64,absent),null);
+assert.equal(dailyChange('2027-01-01T01:00:00+07:00','2026-12-31',30.03,29.60),0.43);
+console.log('PASS: previous calendar day, missing quotes and signed changes in satang');
 const html = readFileSync('index.html','utf8');
 assert.match(html, /www\.pttor\.com\/oil_price_board/);
 assert.match(html, /nasdaq\.com\/market-activity\/stocks\/ant/);

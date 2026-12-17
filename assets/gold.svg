@@ -1,26 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 146" fill="none">
-  <defs>
-    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-      <path stroke="#905607" stroke-width="1" d="M1 0v4"/>
-    </pattern>
-    <g id="bar" stroke-linejoin="round">
-      <path fill="#d18c1a" stroke="#8e5409" stroke-width="1.6" d="m2 35 7-22 29-12 73 26 7 22-36 17Z"/>
-      <path fill="#ffcd4a" d="m3 34 6-20 67 26 5 25Z"/>
-      <path fill="#ffe387" d="m9 13 29-12 73 26-34 14Z"/>
-      <path fill="#f5af26" d="m78 42 32-13 7 19-34 16Z"/>
-      <path fill="url(#hatch)" opacity=".65" d="m79 43 31-13 6 17-32 16Z"/>
-      <path fill="#fff5c9" d="m18 13 22-9 15 5-23 10zm21 8L62 12l6 2-23 10z"/>
-      <path fill="#ffe892" d="m33 24-8 19 11 4 7-19zm14 5-7 20 4 1 7-19z"/>
-      <path stroke="#fff6c2" stroke-width="2.4" d="m10 15 67 27 32-14M77 42l5 21"/>
-      <path stroke="#a26412" stroke-width="1.4" d="m9 13 68 27 34-13M77 40l5 25M2 35l7-22 29-12 73 26 7 22-36 17Z"/>
-      <path stroke="#ac6a11" stroke-width="1.4" d="m11 32-2 2 9 3m44-9 9 3 11-5-9-3z"/>
-      <path stroke="#c17c13" stroke-width="1.2" d="m46 12 10 4m-15-2 11 4m4 3 6 2m-2-4 6 2"/>
-    </g>
-  </defs>
-  <path d="m6 99 73-41 108 42-77 42z" fill="#a97116" opacity=".16"/>
-  <use href="#bar" x="62" y="48"/>
-  <use href="#bar" x="14" y="68"/>
-  <use href="#bar" x="37" y="29"/>
-  <path d="m20 46 7-2 3-12 3 12 7 2-7 3-3 11-3-11zm108-25 10-3 3-14 3 14 10 3-10 3-3 14-3-14z" fill="#fff" stroke="#c48b24" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M55 10v13m-6-7h12m100 21v14m-6-7h12" stroke="#d6a042" stroke-width="2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <path d="M2 37 6 26h36l4 11a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3Z" fill="#CB7400"/>
+  <path d="m2 37 4-11h14l3 11zm23 0 3-11h14l4 11z" fill="#FFB216"/>
+  <path d="m6 26 7-5h26l3 5z" fill="#FFD353"/>
+  <path d="m20 26 3 11h2l3-11z" fill="#FFF" fill-opacity=".9"/>
+  <path d="m13 19 4-11h14l4 11v3H13Z" fill="#E89100"/>
+  <path d="m13 19 4-11h14l4 11z" fill="#FFC02E"/>
+  <path d="m19 8-3 11h5l3-11zm12 18-3 11h3l3-11zM8 26 5 37h4l3-11z" fill="#FFE398"/>
 </svg>

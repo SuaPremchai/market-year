@@ -9,6 +9,13 @@ Static Thai and English price board. No sign-in, backend or market data API. The
 ## Daily view
 The first view is an attributed, fixed morning snapshot, not a live quote or a chart series. The report time, gold announcement time and fuel effective time are separate. The first entry is 17 Dec 2026, 09:30 ICT. It contains individual publicly reported facts only; no publishing service, provider API or automated extraction was added.
 
+### Day-over-day comparison
+The daily board compares each quote with the closing price on the previous Bangkok calendar day. The [Gold Traders Association archive](https://sideb.goldtraders.or.th/TaxArchiveList.aspx) lists 16 Dec 2026 announcement 15 at THB 58,900 / 59,100 per baht-weight. The [OR Bangkok-area retail history](https://www.pttor.com/news/oil-price) shows that the prices effective 12 Dec 2026 at 05:00 ICT still applied on 16 and 17 Dec. Neither the first intraday announcement nor the previous monthly average is used as the reference.
+
+For each new daily snapshot, set `data-previous-date` on the daily section to the prior ISO date and `data-previous` on each price to its verified close (plain decimal, no grouping). Remove the attribute for any unavailable price. If the date is stale or a price is unavailable, the board omits that comparison. The displayed price in `.quote` supplies both the calculator and the daily comparison.
+
+On phones the daily prices fill the initial viewport. Follow the link below them to reach the monthly section. Motion follows the device's reduced motion preference. The system appearance applies until the user chooses a theme.
+
 ## Official fuel data
 - The official view uses the EPPO Open Data Common dataset linked on the page. It reproduces selected `WT.AVG` observations for Bangkok in THB/L, grouped by calendar year and month, not daily or OR-specific readings. The bundled source extract includes January 2025 through September 2026; missing months are not estimated. The OR board is hosted by the publisher.
 - To refresh: download the CSV from the linked EPPO resource, then run `python scripts/import-eppo.py path/to/dataset_11_58.csv 2025 2026` into a temporary file. Compare the date range and sample points to the source before replacing `data/eppo-fuel-monthly.json`. No scheduled imports by default.

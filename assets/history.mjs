@@ -70,8 +70,7 @@ export function plot(host, points, comparison, selected, monthName, noData) {
   const grid = ticks.map(v => `<path class="grid" d="M${left} ${y(v)}H${right}"/>
     <text x="${left-10}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('');
   const labels = months.map(m => {
-    if (m !== selected && step < 37 && (m%2 === 0 || Math.abs(m-selected) < 2)) return '';
-    return `<text x="${x(m)}" y="${height-9}" text-anchor="middle" class="${m===selected?'active':''}">${monthName(m)}</text>`;
+    return `<text x="${x(m)}" y="${height-9}" text-anchor="middle" data-tick="${m}">${monthName(m)}</text>`;
   }).join('');
   const missing = runs(months.filter(m => !prices.has(m)).map(m => [m])).map(group => {
     const begin = Math.max(left, x(group[0][0])-step/2);
@@ -83,14 +82,34 @@ export function plot(host, points, comparison, selected, monthName, noData) {
   const area = runs(points).map(group => `<path class="area" d="${line(group,x,y)}V${bottom}H${x(group[0][0])}Z"/>`).join('');
   const series = (list, cls) => {
     const paths = runs(list).map(group=>`<path d="${line(group,x,y)}"/>`).join('');
-    const dots = list.map(([m,v])=>`<circle cx="${x(m)}" cy="${y(v)}" r="${m===selected?5.5:3.3}" class="${m===selected?'chosen':''}"/>`).join('');
+    const dots = list.map(([m,v])=>`<circle cx="${x(m)}" cy="${y(v)}" r="2.7" data-month="${m}"/>`).join('');
     return `<g class="${cls}">${paths}${dots}</g>`;
   };
   host.innerHTML = `<svg width="100%" height="100%">
     <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse">
     <path d="M0 7L7 0" class="stripe"/></pattern></defs>
     ${grid}${missing}${area}
-    <path class="guide" d="M${x(selected)} ${top}V${bottom}"/>
+    <path class="guide" d="M0 ${top}V${bottom}"/>
     ${series(comparison,'secondary')}${series(points,'primary-line')}${labels}
   </svg>`;
+  selectMonth(host,selected);
+}
+
+// Move only the guide and emphasis during scrubbing. Never tween the data itself.
+export function selectMonth(host, selected) {
+  const ticks = host.querySelectorAll('[data-tick]');
+  if (!ticks.length) return;
+  const x = tick => Number(tick.getAttribute('x'));
+  const position = x(ticks[selected-1]);
+  const compact = x(ticks[1])-x(ticks[0]) < 37;
+  host.querySelector('.guide').style.transform = 'translateX('+position+'px)';
+  for (const tick of ticks) {
+    const m = Number(tick.dataset.tick);
+    const hide = m !== selected && compact && (m%2 === 0 || Math.abs(m-selected)<2);
+    tick.style.display = hide ? 'none' : '';
+    tick.classList.toggle('active',m===selected);
+  }
+  for (const point of host.querySelectorAll('circle[data-month]')) {
+    point.classList.toggle('chosen',Number(point.dataset.month) === selected);
+  }
 }
