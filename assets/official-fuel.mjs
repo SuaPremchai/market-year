@@ -24,6 +24,15 @@ export function parseOfficialFuel(body) {
 }
 
 // Use the Bangkok calendar date in the ISO timestamp, independent of the viewer's zone.
+// The live label follows the publication calendar, not the visitor’s timezone.
+const bangkokCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone:'Asia/Bangkok', year:'numeric', month:'2-digit', day:'2-digit'
+});
+export function isSnapshotToday(snapshot, now = new Date()) {
+  const {year,month,day} = Object.fromEntries(bangkokCalendar.formatToParts(now).map(({type,value}) => [type,value]));
+  return snapshot.slice(0,10) === [year,month,day].join('-');
+}
+
 // The comparison expires when a new snapshot is published without yesterday's close.
 function isPreviousDay(snapshot, priorDate) {
   return Date.parse(snapshot.slice(0,10)) - Date.parse(priorDate) === 86400000;
@@ -45,9 +54,10 @@ const copy = {
   'snapshot-fuel': ['PTT Station · กทม. และปริมณฑล','PTT Station · Bangkok and vicinity'],
   'snapshot-fuel-unit': ['บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)','THB/L excluding applicable local tax'],
   'snapshot-g95': ['แก๊สโซฮอล์ 95','Gasohol 95'],
-  'jump-monthly': ['ดูราคาน้ำมันรายเดือน','View monthly fuel prices'],
+  'jump-monthly': ['ดูย้อนหลังรายเดือน','View monthly history'],
   'jump-daily': ['กลับไปราคารายวัน','Back to daily prices'],
-  'official-title': ['ราคาน้ำมันย้อนหลังรายเดือน','Monthly fuel price history'],
+  'official-title': ['ราคาน้ำมันย้อนหลัง','Fuel price history'],
+  'monthly-period': ['รายเดือน','Monthly'],
   'official-description': ['ค่าเฉลี่ยถ่วงน้ำหนักในกรุงเทพฯ จาก สนพ.','EPPO weighted averages for Bangkok'],
   'official-year-label': ['พ.ศ.','Year'], 'official-product-label': ['ชนิดน้ำมัน','Fuel grade'],
   'official-table-label': ['ดูข้อมูลแบบตาราง','View data table'],
@@ -136,7 +146,19 @@ export function mountOfficialFuel() {
     }
   }
 
+  function labelDailyPeriod() {
+    const tag = $('daily-period');
+    const today = isSnapshotToday($('snapshot-date').dateTime);
+    tag.textContent = today ? t('วันนี้','Today') : t('รายวัน','Daily');
+    tag.dataset.today = String(today);
+  }
+  window.addEventListener('pageshow', labelDailyPeriod);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) labelDailyPeriod();
+  });
+
   function translateSnapshot() {
+    labelDailyPeriod();
     const local = (id,opts) => new Date($(id).dateTime).toLocaleString(t('th-TH','en-GB'),{
       ...opts,timeZone:'Asia/Bangkok'
     });
