@@ -1,41 +1,11 @@
+import {plot, sparkline, valueAt, monthlyChange, csv} from './history.mjs';
+import {setupCalculator} from './calculator.mjs';
 
 const $ = id => document.getElementById(id);
 const source = 'https://catalog.eppo.go.th/dataset/33ee54ae-0967-46a5-945d-40cdb12cda4f/resource/079c3c22-d46d-4c05-965f-17d44b922e53';
 const names = {
   diesel: ['ดีเซล B7','Diesel B7'], g95: ['แก๊สโซฮอล์ 95 (E10)','Gasohol 95 (E10)'],
   g91: ['แก๊สโซฮอล์ 91','Gasohol 91'], e20: ['แก๊สโซฮอล์ E20','Gasohol E20']
-};
-const pairs = {
-  'official-title': ['ราคาน้ำมันย้อนหลังรายเดือน','Monthly fuel price history'],
-  'daily-snapshot-title': ['ราคาทองและน้ำมันรายวัน','Daily gold and fuel prices'],
-  'snapshot-date': ['17 ธ.ค. 2569 · รอบ 09:30 น. (ไทย)','17 Dec 2026 · 09:30 ICT snapshot'],
-  'snapshot-gold': ['ทองคำแท่ง 96.5%','Thai gold bar 96.5%'],
-  'snapshot-gold-time': ['ประกาศครั้งที่ 2 เวลา 09:28 น.','Second announcement at 09:28 ICT'],
-  'snapshot-gold-source': ['สมาคมค้าทองคำ','Gold Traders Association'],
-  'snapshot-buy': ['ร้านรับซื้อ','Dealer buys'],
-  'snapshot-sell': ['ร้านขายออก','Dealer sells'],
-  'snapshot-gold-unit': ['บาทต่อทองคำ 1 บาท','THB per baht-weight of gold'],
-  'snapshot-fuel': ['น้ำมัน PTT Station กทม. และปริมณฑล','PTT Station · Bangkok and vicinity'],
-  'snapshot-fuel-time': ['มีผลตั้งแต่ 12 ธ.ค. 2569 เวลา 05:00 น.','Effective 12 Dec 2026 at 05:00 ICT'],
-  'snapshot-diesel': ['ดีเซล B7','Diesel B7'],
-  'snapshot-g95': ['แก๊สโซฮอล์ 95','Gasohol 95'],
-  'snapshot-g91': ['แก๊สโซฮอล์ 91','Gasohol 91'],
-  'snapshot-e20': ['แก๊สโซฮอล์ E20','Gasohol E20'],
-  'snapshot-fuel-unit': ['บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)','THB/L excluding applicable local tax'],
-  'official-description': ['ค่าเฉลี่ยถ่วงน้ำหนักรายเดือนของ สนพ. ไม่ใช่ราคาปั๊มรายวัน','EPPO monthly weighted averages, not daily station prices'],
-  'official-year-label': ['ปี พ.ศ.','Year'],
-  'official-product-label': ['ชนิดน้ำมัน','Fuel grade'],
-  'official-table-label': ['ดูราคาจริงแบบตาราง','View actual prices as a table'],
-  'official-month-label': ['เดือน','Month'],
-  'official-price-label': ['บาท/ลิตร','THB/L'],
-  'eppo-link': ['ชุดข้อมูลต้นทาง สนพ. (Open Data Common)','EPPO source dataset (Open Data Common)'],
-  'market-links-label': ['ราคาจริงจากต้นทาง (ยังไม่มีกราฟบนเว็บนี้):','Publisher quotes (not charted here):'],
-  'gold-link': ['ทองไทย','Thai gold'],
-  'daily-title': ['ราคารายวันจากต้นทาง','Daily prices from publishers'],
-  'or-title': ['กระดานราคาน้ำมันล่าสุดจาก OR','Current OR fuel price board'],
-  'or-note': ['ข้อมูลจริงจาก OR แยกจากกราฟเฉลี่ยรายเดือน','Publisher-hosted OR prices, separate from the monthly averages.'],
-  'or-link': ['ดูราคาปัจจุบันและย้อนหลังที่ OR','Current and historical prices at OR'],
-  'official-retry': ['ลองโหลดใหม่','Retry']
 };
 export function parseOfficialFuel(body) {
   if (body?.source !== source || body.statistic !== 'WT.AVG' || body.unit !== 'THB/L')
@@ -53,11 +23,56 @@ export function parseOfficialFuel(body) {
   return body.years;
 }
 
+// Daily values and effective times live in the static snapshot in index.html.
+const copy = {
+  'daily-snapshot-title': ['ราคาทองและน้ำมันรายวัน','Daily gold and fuel prices'],
+  'snapshot-gold': ['ทองคำแท่ง 96.5%','Thai gold bar 96.5%'],
+  'snapshot-gold-source': ['สมาคมค้าทองคำ','Gold Traders Association'],
+  'snapshot-buy': ['ร้านรับซื้อ','Dealer buys'], 'snapshot-sell': ['ร้านขายออก','Dealer sells'],
+  'snapshot-gold-unit': ['บาทต่อทองคำ 1 บาท','THB per baht-weight of gold'],
+  'snapshot-fuel': ['PTT Station · กทม. และปริมณฑล','PTT Station · Bangkok and vicinity'],
+  'snapshot-fuel-unit': ['บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)','THB/L excluding applicable local tax'],
+  'snapshot-g95': ['แก๊สโซฮอล์ 95','Gasohol 95'],
+  'official-title': ['ราคาน้ำมันย้อนหลังรายเดือน','Monthly fuel price history'],
+  'official-description': ['ค่าเฉลี่ยถ่วงน้ำหนักในกรุงเทพฯ จาก สนพ.','EPPO weighted averages for Bangkok'],
+  'official-year-label': ['พ.ศ.','Year'], 'official-product-label': ['ชนิดน้ำมัน','Fuel grade'],
+  'official-table-label': ['ดูข้อมูลแบบตาราง','View data table'],
+  'official-month-label': ['เดือน','Month'], 'official-price-label': ['บาท/ลิตร','THB/L'],
+  'change-label': ['เทียบเดือนก่อน','Monthly change'],
+  'grades-title': ['เปรียบเทียบชนิดน้ำมัน','Compare fuel grades'],
+  'grade-note': ['ส่วนต่างเทียบเดือนก่อน','Changes vs previous month'],
+  'chart-help': ['ใช้ลูกศรซ้ายขวาเพื่อเลือกเดือน','Use the left and right arrows to choose a month.'],
+  'eppo-link': ['ชุดข้อมูล สนพ. (Open Data Common)','EPPO dataset (Open Data Common)'],
+  'gold-link': ['ราคาทองไทย','Thai gold'], 'daily-title': ['แหล่งข้อมูลรายวัน','Daily price sources'],
+  'or-title': ['กระดานราคาน้ำมันล่าสุดจาก OR','Current OR fuel price board'],
+  'or-note': ['ข้อมูลจาก OR แยกจากราคาเฉลี่ยรายเดือน','The OR board shows station prices separately from EPPO monthly averages.'],
+  'or-link': ['ราคาปัจจุบันและย้อนหลังที่ OR','Current and historical prices at OR'],
+  'official-retry': ['ลองโหลดใหม่','Retry'],
+  'calc-name': ['คำนวณราคา','Calculator'], 'calc-title': ['คำนวณราคาจากรอบนี้','Snapshot calculator']
+};
+
+const money = n => n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+const precise = n => n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:6});
+// Avoid showing a small nonzero change as +0.00 (e.g. B7, February 2025).
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') +
+  (Math.abs(n) < 0.005 ? precise : money)(Math.abs(n));
+
 export function mountOfficialFuel() {
-  const year = $('official-year'), product = $('official-product'), status = $('official-status'), chart = $('official-chart');
-  const frame = document.querySelector('.source iframe');
-  let data, error = false, lang = 'th';
+  const year = $('official-year'), product = $('official-product'), status = $('official-status');
+  const frame = document.querySelector('.source iframe'), compare = $('compare');
+  const cursor = $('cursor'), chart = $('official-chart');
+  let data, preview, error = false, lang = 'th';
   try { if (localStorage.getItem('market-year-language') === 'en') lang = 'en'; } catch {}
+  const t = (th,en) => lang === 'en' ? en : th;
+  const unit = () => t('บาท/ลิตร','THB/L');
+  const displayedYear = y => t(Number(y)+543, y);
+  const otherYear = () => year.value === '2026' ? '2025' : '2026';
+  const monthName = (m, short = false) => new Intl.DateTimeFormat(t('th-TH','en-GB'), {
+    timeZone:'UTC', month:short ? 'short' : 'long', ...(short ? {} : {year:'numeric'})
+  }).format(Date.UTC(+year.value,m-1,1));
+  const missing = () => t('ไม่มีข้อมูล','No data');
+  const selection = () => data[year.value][product.value];
+
   function showOR() {
     frame.title = $('or-title').textContent;
     if (frame.closest('details').open) {
@@ -65,65 +80,167 @@ export function mountOfficialFuel() {
       if (frame.src !== url) frame.src = url;
     }
   }
-  frame.closest('details').ontoggle = showOR;
-  for (const id of Object.keys(names)) product.append(new Option('', id));
-  function render() {
-    const en = lang === 'en';
-    const t = (th,enText) => en ? enText : th;
-    const unit = t('บาท/ลิตร','THB/L');
-    const date = (month, short = false) => new Intl.DateTimeFormat(en ? 'en-GB' : 'th-TH',{
-      timeZone:'UTC', month:short ? 'short' : 'long', ...(short ? {} : {year:'numeric'})
-    }).format(new Date(Date.UTC(Number(year.value),month-1,1)));
-    const fmt = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
-    for (const [id, pair] of Object.entries(pairs)) $(id).textContent = t(...pair);
-    for (const opt of product.options) opt.textContent = t(...names[opt.value]);
-    for (const opt of year.options) opt.textContent = t(Number(opt.value)+543,opt.value);
+  function theme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const label = dark ? t('ใช้โหมดสว่าง','Light mode') : t('ใช้โหมดมืด','Dark mode');
+    $('theme').title = label;
+    $('theme').setAttribute('aria-label', label);
+    $('theme').querySelector('use').setAttribute('href',dark ? '#sun' : '#moon');
+  }
+
+  function translateSnapshot() {
+    const local = (id,opts) => new Date($(id).dateTime).toLocaleString(t('th-TH','en-GB'),{
+      ...opts,timeZone:'Asia/Bangkok'
+    });
+    const date = id => local(id,{day:'numeric',month:'short',year:'numeric'});
+    const time = id => local(id,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}) + t(' น.',' ICT');
+    $('snapshot-date').textContent = date('snapshot-date') + t(' · รอบ ',' · ') + time('snapshot-date') + t(' (ไทย)',' snapshot');
+    const number = $('snapshot-gold-time').dataset.issue;
+    $('snapshot-gold-time').textContent = t('ประกาศครั้งที่ '+number+' เวลา ','Issue '+number+' · ') + time('snapshot-gold-time');
+    $('snapshot-fuel-time').textContent = t('มีผลตั้งแต่ ','Effective ') + date('snapshot-fuel-time') + t(' เวลา ',' at ') + time('snapshot-fuel-time');
+    for (const id of Object.keys(names)) {
+      if (id !== 'g95') $('snapshot-'+id).textContent = t(...names[id]);
+    }
+  }
+
+  function translate() {
     document.documentElement.lang = lang;
+    document.title = 'Market Year · '+t('ราคาทองและน้ำมัน','Gold and fuel prices');
+    for (const [id,pair] of Object.entries(copy)) $(id).textContent = t(...pair);
+    for (const opt of product.options) opt.text = t(...names[opt.value]);
+    for (const opt of year.options) opt.text = displayedYear(opt.value);
     for (const id of ['th','en']) $(id).setAttribute('aria-pressed',id === lang);
+    $('open-calculator').setAttribute('aria-label',$('calc-name').textContent);
+    $('close-calc').setAttribute('aria-label',t('ปิด','Close'));
+    cursor.setAttribute('aria-label',t('เลือกเดือนในกราฟ','Chart month'));
+    cursor.setAttribute('aria-describedby','chart-help');
+    theme(document.documentElement.dataset.theme === 'dark');
+    translateSnapshot();
     showOR();
+    render();
+  }
+
+  function draw(month) {
+    plot($('plot-image'), selection(), compare.checked ? data[otherYear()][product.value] : [],
+      month, m => monthName(m,true), missing());
+  }
+
+  function inspect(month) {
+    const y = Number(year.value), grade = product.value;
+    const value = valueAt(data,y,grade,month);
+    const change = monthlyChange(data,y,grade,month);
+    const other = valueAt(data,otherYear(),grade,month);
+    const price = value == null ? missing() : money(value)+' '+unit();
+    if (preview == null) {
+      const comparison = compare.checked ? ' · '+displayedYear(otherYear())+' '+(other == null ? missing() : money(other)+' '+unit()) : '';
+      cursor.setAttribute('aria-valuetext',monthName(month)+' · '+price+comparison);
+    }
+    const changeText = change ? {
+      up:t('เพิ่มขึ้น','Up'),down:t('ลดลง','Down'),flat:t('คงที่','Unchanged')
+    }[change.direction] : '';
+    const movement = change
+      ? `<span class="${change.direction}">${changeText} ${signed(change.delta)} (${signed(change.percent)}%)</span> ${t('จากเดือนก่อน','vs previous month')}`
+      : value != null ? t('ไม่มีข้อมูลเดือนก่อน','No previous month') : '';
+    const comparison = compare.checked
+      ? `<span class="other">${displayedYear(otherYear())} · ${other == null ? missing() : money(other)+' '+unit()}</span>` : '';
+    status.innerHTML = `<div class="period">${monthName(month)}${comparison}</div>
+      <div class="reading"><span>${value == null ? missing() : '<strong>'+money(value)+'</strong> '+unit()}</span>
+        <span class="movement">${movement}</span></div>`;
+
+    $('grades-date').textContent = monthName(month)+' · '+unit();
+    for (const button of $('grade-list').children) {
+      const id = button.dataset.grade;
+      const v = valueAt(data,y,id,month), diff = monthlyChange(data,y,id,month);
+      button.setAttribute('aria-pressed',id === grade);
+      button.innerHTML = `<span>${$('snapshot-'+id).textContent}</span>${sparkline(data[y][id],month)}
+        <span class="grade-price">${v == null ? '—' : money(v)}
+        <small class="${diff?.direction ?? ''}">${diff ? signed(diff.delta) : '—'}</small></span>`;
+    }
+    for (const row of $('official-rows').rows) row.classList.toggle('current',Number(row.dataset.month) === month);
+    draw(month);
+  }
+
+  function renderTable() {
+    const grade = product.value, y = Number(year.value);
+    $('official-caption').textContent = t(...names[grade])+' · '+displayedYear(y);
+    $('official-rows').innerHTML = selection().map(([m,v]) => {
+      const diff = monthlyChange(data,y,grade,m);
+      return `<tr data-month="${m}"><th scope="row">${monthName(m,true)}</th><td>${precise(v)}</td>
+        <td class="${diff?.direction ?? ''}">${diff ? signed(diff.delta) : '—'}</td></tr>`;
+    }).join('');
+    $('csv').href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv(data,y,grade));
+    $('csv').download = 'eppo-'+grade+'-'+y+'.csv';
+  }
+
+  function render() {
     $('official-retry').hidden = !error;
     if (!data) {
-      status.textContent = error ? t('โหลดข้อมูล สนพ. ไม่สำเร็จ เปิดชุดข้อมูลต้นทางได้ด้านล่าง','Could not load EPPO data. Open the source below.')
+      status.textContent = error ? t('โหลดข้อมูล สนพ. ไม่สำเร็จ เปิดชุดข้อมูลด้านล่างได้','EPPO data unavailable. Open the source below.')
         : t('กำลังโหลดข้อมูล สนพ.…','Loading EPPO prices…');
       return;
     }
-    const points = data[year.value][product.value];
-    const [m,v] = points.at(-1);
-    status.replaceChildren();
-    const strong = document.createElement('strong');
-    strong.textContent = fmt(v);
-    status.append(date(m)+' · ', strong, ' '+unit);
-    $('official-table').hidden = false;
-    $('official-caption').textContent = t(...names[product.value])+' · '+year.selectedOptions[0].text;
-    $('official-rows').replaceChildren(...points.map(([m,v]) => {
-      const tr = document.createElement('tr');
-      for (const value of [date(m),fmt(v)]) tr.insertCell().textContent = value;
-      return tr;
-    }));
-    const low = Math.min(...points.map(p=>p[1]))-.25;
-    const high = Math.max(...points.map(p=>p[1]))+.25;
-    const x = m => 31+(m-1)*29;
-    const coords = points.map(([m,v]) => [x(m), 105 - 85*(v-low)/(high-low)]);
-    const path = coords.map(([cx,cy],i) => (i && points[i][0] === points[i-1][0]+1 ? 'L' : 'M')+cx+' '+cy).join(' ');
-    const ticks = [1,4,7,10,12].map(m => '<text x="'+x(m)+'" y="131" text-anchor="middle">'+date(m,true)+'</text>');
-    chart.innerHTML = '<svg viewBox="0 0 370 142"><path class="grid" d="M31 111H350"/><path class="line" d="'+path+'"/>'+
-      coords.map(([cx,cy]) => '<circle cx="'+cx+'" cy="'+cy+'" r="3"/>').join('')+ticks.join('')+'</svg>';
+    product.disabled = year.disabled = chart.hidden = $('grades').hidden = false;
+    $('official-table').hidden = $('compare-label').hidden = false;
+    $('compare-title').textContent = t('เทียบปี ','Compare ')+displayedYear(otherYear());
+    renderTable();
+    inspect(+cursor.value);
+  }
+
+  async function load() {
+    error = false;
+    render();
+    try {
+      const r = await fetch(new URL('../data/eppo-fuel-monthly.json', import.meta.url), {signal:AbortSignal.timeout(7000)});
+      if (!r.ok) throw new Error('EPPO snapshot unavailable');
+      data = parseOfficialFuel(await r.json());
+    } catch {
+      error = true;
+    }
+    if (data) cursor.value = selection().at(-1)[0];
+    render();
+  }
+
+  for (const id of Object.keys(names)) {
+    product.add(new Option('',id));
+    const button = document.createElement('button');
+    button.dataset.grade = id;
+    button.onclick = () => { product.value = id; render(); };
+    $('grade-list').append(button);
   }
   for (const id of ['th','en']) $(id).onclick = () => {
     lang = id;
     try { localStorage.setItem('market-year-language', id); } catch {}
-    render();
+    translate();
   };
-  function load() {
-    error = false;
-    render();
-    fetch(new URL('../data/eppo-fuel-monthly.json', import.meta.url), {signal:AbortSignal.timeout(7000)})
-      .then(r => { if (!r.ok) throw new Error('EPPO snapshot unavailable'); return r.json(); })
-      .then(body => { data = parseOfficialFuel(body); render(); })
-      .catch(() => { error = true; render(); });
-  }
-  product.onchange = year.onchange = render;
-  $('official-retry').onclick = load;
+  $('theme').onclick = () => {
+    theme(document.documentElement.dataset.theme !== 'dark');
+    try { localStorage.setItem('market-year-theme',document.documentElement.dataset.theme); } catch {}
+  };
+  frame.closest('details').ontoggle = showOR;
+  product.onchange = year.onchange = compare.onchange = render;
+  // Mouse hover previews a month. Click, touch and arrow keys commit it.
+  cursor.onpointermove = e => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const rect = cursor.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX-rect.left-11)/(rect.width-22)));
+    const month = 1+Math.round(x*11);
+    if (preview === month || (preview == null && +cursor.value === month)) return;
+    preview = month;
+    inspect(month);
+  };
+  cursor.onpointerleave = cursor.onfocus = cursor.onkeydown = () => {
+    if (preview == null) return;
+    preview = undefined;
+    inspect(+cursor.value);
+  };
+  cursor.oninput = () => { preview = undefined; inspect(+cursor.value); };
+  new ResizeObserver(() => { if (data) draw(preview ?? +cursor.value); }).observe(chart);
+  $('official-retry').onclick = async () => {
+    await load();
+    (error ? $('official-retry') : product).focus();
+  };
+  setupCalculator(t,names,money);
+  translate();
   load();
 }
 

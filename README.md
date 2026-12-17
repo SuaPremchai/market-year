@@ -20,3 +20,11 @@ The repository retains an adapted, MIT-licensed shadcn/ui Calendar via React Day
 To rebuild the checked-in calendar after editing its source, run `npm ci` in `frontend/`, then `node_modules/.bin/esbuild calendar.jsx --bundle --minify --outfile=../assets/calendar-v1.js`. Serve the repository root over HTTP for local viewing.
 
 Run `node test.mjs` for source data regression tests, and `node browser-test.mjs` with Chrome installed for the browser checks at 390px and 1280px.
+
+## Board controls and upkeep
+
+- Choose a grade and year. Tap the chart or use the arrow keys to move between months. A dashed second line compares the other year. The grade list follows the selected month. A blank month has no quoted price or calculated change.
+- Changes use adjacent EPPO months at source precision, including December to January when available. The table and CSV retain the source observations for the selected grade and year. The hatching marks gaps in the selected year.
+- The calculator reads the static daily prices directly. Enter litres or a budget in THB for fuel, or a weight in baht for gold. Calculations exclude local tax and fees. Only language and appearance are stored locally.
+- When replacing a daily snapshot, update the dated section ID, quote values, source links, each ISO timestamp and the gold announcement number (`data-issue`) in `index.html`. Keep the Thai fallback text in sync. The board formats timestamps in Bangkok time in both languages. Update the expected snapshot and calculator checks in `browser-test.mjs` to match the verified figures.
+- Inter (Latin) and IBM Plex Sans Thai (Thai) are served from `assets/fonts`. The WOFF2 subsets come from Fontsource and the OFL licenses are in `licenses/`.
