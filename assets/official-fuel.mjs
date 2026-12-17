@@ -33,6 +33,12 @@ export function isSnapshotToday(snapshot, now = new Date()) {
   return snapshot.slice(0,10) === [year,month,day].join('-');
 }
 
+export function todayLabelLifetime(snapshot, now = new Date()) {
+  if (!isSnapshotToday(snapshot, now)) return 0;
+  const nextMidnight = Date.parse(snapshot.slice(0,10) + 'T00:00:00+07:00') + 86400000;
+  return Math.max(0, nextMidnight - now.getTime());
+}
+
 // The comparison expires when a new snapshot is published without yesterday's close.
 function isPreviousDay(snapshot, priorDate) {
   return Date.parse(snapshot.slice(0,10)) - Date.parse(priorDate) === 86400000;
@@ -146,9 +152,14 @@ export function mountOfficialFuel() {
     }
   }
 
+  let periodTimer;
   function labelDailyPeriod() {
+    clearTimeout(periodTimer);
     const tag = $('daily-period');
-    const today = isSnapshotToday($('snapshot-date').dateTime);
+    const remaining = todayLabelLifetime($('snapshot-date').dateTime);
+    const today = remaining > 0;
+    // No periodic timer when showing an older snapshot.
+    if (today) periodTimer = setTimeout(labelDailyPeriod, remaining);
     tag.textContent = today ? t('วันนี้','Today') : t('รายวัน','Daily');
     tag.dataset.today = String(today);
   }

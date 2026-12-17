@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const {parseOfficialFuel, dailyChange, isSnapshotToday} = await import('./assets/official-fuel.mjs');
+const {parseOfficialFuel, dailyChange, isSnapshotToday, todayLabelLifetime} = await import('./assets/official-fuel.mjs');
 const snapshot = JSON.parse(readFileSync('data/eppo-fuel-monthly.json', 'utf8'));
 const official = parseOfficialFuel(snapshot);
 assert.equal(official[2025].diesel.length, 12);
@@ -56,3 +56,6 @@ assert.equal(isSnapshotToday(report,new Date('2026-12-16T17:00:00Z')),true);
 assert.equal(isSnapshotToday(report,new Date('2026-12-17T16:59:59Z')),true);
 assert.equal(isSnapshotToday(report,new Date('2026-12-17T17:00:00Z')),false);
 console.log('PASS: Today follows midnight in Bangkok, including stale snapshots');
+assert.equal(todayLabelLifetime(report,new Date('2026-12-17T16:59:59.999Z')),1);
+assert.equal(todayLabelLifetime(report,new Date('2026-12-17T17:00:00Z')),0);
+assert.equal(todayLabelLifetime(report,new Date('2026-12-16T17:00:00Z')),86400000);
