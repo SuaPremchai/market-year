@@ -154,3 +154,18 @@ caption { text-align: left; margin: 6px 0 12px }
 #official-table { border-block: 1px solid var(--line); margin: 12px 0 }
 .official-links { font-size: .875rem }
 #official-retry { color: var(--accent); text-decoration: underline }
+.daily { padding: 20px 0; border-bottom: 1px solid var(--line) }
+.daily h2 { font-size: 1.35rem }
+.snapshot-date { margin-top: 4px; font-weight: 600 }
+.snapshot-date time { color: var(--ink) }
+.daily-grid { display: grid; gap: 16px; margin-top: 16px }
+.daily h3 { margin: 0 0 2px; font-size: 1rem }
+.daily article + article { border-top: 1px solid var(--line); padding-top: 12px }
+.snapshot-meta { color: var(--muted); font-size: .875rem }
+.daily-quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 8px 0 4px }
+.daily-quotes dt { color: var(--muted); font-size: .875rem }
+.daily-quotes dd { margin: 0; color: var(--ink); font-weight: 700; font-size: 1.25rem }
+@media (min-width: 740px) {
+  .daily-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px }
+  .daily article + article { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 24px }
+}
