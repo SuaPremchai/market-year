@@ -142,3 +142,15 @@ caption { text-align: left; margin: 6px 0 12px }
 @media (min-width: 900px) {
   .no-data #day-detail p { padding: 120px 0 }
 }
+.official { padding-block: 22px 10px }
+.official > p { color: var(--muted); margin-top: 5px }
+.official-controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 }
+.official-controls label { min-width: 94px; color: var(--muted); font-size: .875rem }
+#official-product { min-width: 155px }
+#official-status strong { color: var(--ink); font-size: 1.4rem }
+#official-chart { width: 100%; max-width: 680px; margin-top: 10px; }
+#official-chart svg { display: block; width: 100%; height: auto; fill: var(--muted); font-size: 14px }
+#official-chart circle { fill: var(--accent) }
+#official-table { border-block: 1px solid var(--line); margin: 12px 0 }
+.official-links { font-size: .875rem }
+#official-retry { color: var(--accent); text-decoration: underline }

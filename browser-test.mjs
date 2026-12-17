@@ -3,93 +3,63 @@ import {readFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
+
 const fixture=String.raw`<!doctype html><main id="result">WAITING</main>
 <script>
 (async()=>{
-const until=async(fn)=>{for(let n=0;n<120;n++){const r=fn();if(r)return r;await new Promise(r=>setTimeout(r,50));}throw new Error('timed out '+fn.toString());};
-const check=(x,msg)=>{if(!x)throw new Error(msg);};
-try {
- for(const width of [390,1280]){
+const until=async(fn)=>{for(let n=0;n<120;n++){const r=fn();if(r)return r;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out '+fn);};
+const check=(x,msg)=>{if(!x)throw Error(msg);};
+for(const width of [390,1280]){
   localStorage.removeItem('market-year-language');
-  const frame=document.createElement('iframe');frame.width=width;frame.height=920;frame.src='/index.html';document.body.append(frame);
-  const d=await until(()=>{const doc=frame.contentDocument;return doc?.querySelector('[data-slot=calendar] button[data-date]')&&doc;});
-  const find=selector=>d.querySelector(selector);
-  const select=(selector,value)=>{
-    const field=find(selector);field.value=value;
+  const frame=document.createElement('iframe');
+  frame.width=width;frame.height=920;frame.src='/index.html?fail=1';document.body.append(frame);
+  const find=s=>frame.contentDocument?.querySelector(s);
+  const select=(s,v)=>{
+    const field=find(s);field.value=v;
     field.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
   };
-  const day=key=>find('[data-slot=calendar] button[data-date="'+key+'"]');
-  const verify=async(key,value)=>{
-    await until(()=>day(key)?.dataset.selectedSingle==='true');
-    const dot=find('[data-selected-point]');
-    check(dot?.dataset.selectedPoint===key && Number(dot.dataset.price)===value,'chart '+key);
-    check(Number(find('#day-detail .value').textContent.replace(/,/g,''))===value,'price '+key);
-    check(find('#rows [aria-pressed=true]')?.dataset.day===key,'table '+key);
-    check(d.documentElement.scrollWidth<=width,'horizontal overflow '+width);
-  };
-  await verify('2026-12-06',49300);
-  for(const state of ['up','down','flat'])check(find('#cards .value.'+state),'status '+state);
-  check(day('2026-12-07').disabled,'missing date enabled');
-  const pick=day('2026-12-02');
-  check(pick.getBoundingClientRect().height>=44,'touch target');
-  pick.focus();
-  pick.click();
-  await verify('2026-12-02',48500);
-  check(d.activeElement===pick,'calendar lost focus');
-  check(find('#day-detail').textContent.includes('+200 (+0.41%)'),'price change');
-  select('#series','diesel');
-  await verify('2026-12-02',33.1);
-  select('#series','goldSell');
-  await verify('2026-12-02',48500);
+  await until(()=>find('#official-retry')?.hidden===false);
+  check(!find('#official-status strong') && find('#official-table').hidden,'Failure must not show any price');
+  find('#official-retry').click();
+  await until(()=>find('#official-status strong'));
+  check(find('#official-status strong').textContent==='40.26','EPPO September B7');
+  check(find('#official-rows').children.length===9 && find('#official-chart svg'),'EPPO nine months; no invented months');
+  select('#official-product','g91');
+  check(find('#official-status strong').textContent==='38.94','EPPO September gasohol 91');
+  select('#official-year','2025');
+  check(find('#official-rows').children.length===12,'EPPO 2025 months');
+  find('#official-table summary').click();
+  check(find('#official-table').open,'accessible data table');
   find('#en').click();
-  await until(()=>find('.rdp-month_caption').textContent.includes('December 2026'));
-  await verify('2026-12-02',48500);
-  check(find('#day-detail').textContent.includes('THB') && find('#simulation').textContent.includes('Simulated'),'language');
-  find('[aria-label="Previous month"]').click();
-  await until(()=>find('#day-detail').textContent.includes('No data'));
-  check(!find('#chart svg') && !find('#day-detail .value') && !find('#rows button'),'stale values in empty month');
-  await until(()=>day('2026-11-01'));
-  find('[aria-label="Next month"]').click();
-  await verify('2026-12-02',48500);
-  find('#th').click();
-  await until(()=>find('[aria-label="เดือนก่อนหน้า"]'));
-  select('#year','2568');
-  await verify('2025-12-06',47100);
-  select('#series','ant');
-  await verify('2025-12-06',99);
-  check(find('#rows').textContent.includes('99.00 USD'),'stock unit');
-  const original=frame.contentWindow.fetch.bind(frame.contentWindow);
-  frame.contentWindow.fetch=(url,options)=>url.includes('fuel') ? Promise.reject(Error()) : original(url,options);
-  select('#year','2569');
-  await until(()=>find('#status').textContent.includes('บางหมวด'));
-  check(!find('#retry').hidden && find('#series').value==='ant' && !find('[value=diesel]'),'partial load');
-  await verify('2026-12-06',100);
-  frame.contentWindow.fetch=()=>Promise.reject(Error());
-  select('#year','2568');
-  await until(()=>find('#status').textContent.includes('โหลดข้อมูลของปีนี้ไม่ได้'));
-  check(find('#series').disabled && find('#board').hidden && !find('#chart svg'),'failed year');
-  frame.contentWindow.fetch=original;
-  find('#retry').click();
-  await verify('2025-12-06',47100);
-  check(find('#retry').hidden,'retry recovery');
+  await until(()=>find('#official-title').textContent.includes('Bangkok'));
+  check(find('#official-year').value==='2025' && find('#official-product').value==='g91','language keeps filters');
+  find('.source summary').click();
+  await until(()=>find('.source iframe').src.includes('lang=en'));
+  check(frame.contentDocument.documentElement.scrollWidth<=width,'horizontal overflow '+width);
+  check(!/Simulated|ข้อมูลจำลอง/.test(frame.contentDocument.body.textContent),'production must not show demo');
   frame.remove();
- }
- document.querySelector('#result').textContent='PASS_BROWSER_390_1280';
-} catch (e){document.querySelector('#result').textContent='FAIL_BROWSER '+e.message;}
-})();
+}
+document.querySelector('#result').textContent='PASS_BROWSER_390_1280';
+})().catch(e=>document.querySelector('#result').textContent='FAIL_BROWSER '+e.message);
 </script>`;
+let fail=true;
 const server=createServer(async(req,res)=>{
- const path=new URL(req.url,'http://localhost').pathname;
- if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
- if(!/^\/(index\.html|assets\/(calendar-v1\.js|board\.css|board\.mjs|prices\.mjs)|data\/202[56]\/(gold|fuel|stocks)\.json)$/.test(path)){res.writeHead(404);res.end();return;}
- try{
- const body=path==='/index.html'?(await readFile('.'+path,'utf8')).replace(/<iframe loading="lazy"[^>]*><\/iframe>/,''):await readFile('.'+path);
- res.writeHead(200,{'Content-Type':path.endsWith('.css')?'text/css; charset=utf-8':path.endsWith('js')?'text/javascript; charset=utf-8':path.endsWith('.json')?'application/json; charset=utf-8':'text/html; charset=utf-8'});res.end(body);
- }catch{res.writeHead(404);res.end();}
+  const url=new URL(req.url,'http://localhost');
+  const path=url.pathname;
+  if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
+  if(path==='/mock-or'){res.end('OR board test stand-in');return;}
+  if(!/^\/(index\.html|assets\/(board\.css|official-fuel\.mjs)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(path.endsWith('.json') && fail){fail=false;res.writeHead(503);res.end();return;}
+  if(url.searchParams.has('fail'))fail=true;
+  try{
+    const body=path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or'):await readFile('.'+path);
+    const contentType=path.endsWith('.css')?'text/css':path.endsWith('.mjs')?'text/javascript':path.endsWith('.json')?'application/json':'text/html';
+    res.writeHead(200,{'Content-Type':contentType+'; charset=utf-8'});res.end(body);
+  }catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  const {stdout}=await promisify(execFile)(process.env.CHROME_BIN||'google-chrome',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--virtual-time-budget=24000','--dump-dom','http://127.0.0.1:'+server.address().port+'/browser-test'],{timeout:35000,maxBuffer:1000000});
- const actual=stdout.match(/<main id="result">([^<]+)/)?.[1];
- assert.equal(actual,'PASS_BROWSER_390_1280');console.log(actual);
+ assert.equal(stdout.match(/<main id="result">([^<]+)/)?.[1],'PASS_BROWSER_390_1280');
+ console.log('PASS_BROWSER_390_1280');
 }finally{server.close();}
