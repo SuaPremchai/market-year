@@ -1,1 +1,31 @@
-aW1wb3J0IGFzc2VydCBmcm9tICdub2RlOmFzc2VydC9zdHJpY3QnOwppbXBvcnQge3JlYWRGaWxlU3luY30gZnJvbSAnbm9kZTpmcyc7CmltcG9ydCB2bSBmcm9tICdub2RlOnZtJzsKY29uc3QgaHRtbD1yZWFkRmlsZVN5bmMoJ2luZGV4Lmh0bWwnLCd1dGY4Jyk7CmNvbnN0IG5vZGVzPU9iamVjdC5mcm9tRW50cmllcyhbJ3llYXInLCdzZXJpZXMnLCdjYXJkcycsJ2NoYXJ0Jywncm93cycsJ3N0YXR1cyddLm1hcChrPT5bayx7dmFsdWU6az09PSd5ZWFyJz8nMjU2OSc6JycsaW5uZXJIVE1MOicnLHJlcGxhY2VDaGlsZHJlbigpe3RoaXMuaW5uZXJIVE1MPScnfX1dKSk7CmNvbnN0IHNlZW49W107CmZvcihjb25zdCB5ZWFyIG9mIFsyMDI1LDIwMjZdKSB7CiBjb25zdCBpZHM9W107CiBmb3IoY29uc3QgZ3JvdXAgb2YgWydnb2xkJywnZnVlbCcsJ3N0b2NrcyddKXsKICBjb25zdCBqc29uPUpTT04ucGFyc2UocmVhZEZpbGVTeW5jKCdkYXRhLycreWVhcisnLycrZ3JvdXArJy5qc29uJywndXRmOCcpKTsKICBhc3NlcnQuZXF1YWwoanNvbi55ZWFyLHllYXIpO2Fzc2VydC5lcXVhbChqc29uLmRlbW8sdHJ1ZSk7CiAgZm9yKGNvbnN0IHtpZCxwb2ludHN9IG9mIGpzb24uc2VyaWVzKXsKICAgaWRzLnB1c2goaWQpO2Fzc2VydC5lcXVhbChwb2ludHMubGVuZ3RoLDYpOwogICBhc3NlcnQuZXF1YWwobmV3IFNldChwb2ludHMubWFwKHA9PnAuZGF0ZSkpLnNpemUsNik7CiAgIGFzc2VydC5vayhwb2ludHMuZXZlcnkocD0+cC5kYXRlLnN0YXJ0c1dpdGgoeWVhcisnLScpJiZOdW1iZXIuaXNGaW5pdGUocC52YWx1ZSkpKTsKICB9CiB9CiBhc3NlcnQuZXF1YWwobmV3IFNldChpZHMpLnNpemUsOCk7Cn0Kdm0ucnVuSW5OZXdDb250ZXh0KGh0bWwuc3BsaXQoJzxzY3JpcHQ+JylbMV0uc3BsaXQoJzwvc2NyaXB0PicpWzBdLHsKIGRvY3VtZW50OntnZXRFbGVtZW50QnlJZDppZD0+bm9kZXNbaWRdfSwKIE9wdGlvbjpmdW5jdGlvbihsYWJlbCxpZCl7dGhpcy52YWx1ZT1pZH0sCiBmZXRjaDphc3luYyB1cmw9PntzZWVuLnB1c2godXJsKTtyZXR1cm4ge29rOnRydWUsanNvbjphc3luYygpPT5KU09OLnBhcnNlKHJlYWRGaWxlU3luYyh1cmwsJ3V0ZjgnKSl9fQp9KTsKYXdhaXQgbmV3IFByb21pc2UocmVzb2x2ZT0+c2V0SW1tZWRpYXRlKHJlc29sdmUpKTsKYXNzZXJ0Lm9rKG5vZGVzLmNhcmRzLmlubmVySFRNTC5pbmNsdWRlcygndmFsdWUgdXAnKSYmbm9kZXMuY2FyZHMuaW5uZXJIVE1MLmluY2x1ZGVzKCd2YWx1ZSBkb3duJykmJm5vZGVzLmNhcmRzLmlubmVySFRNTC5pbmNsdWRlcygndmFsdWUgZmxhdCcpKTsKYXNzZXJ0Lm1hdGNoKG5vZGVzLnJvd3MuaW5uZXJIVE1MLC80OSwzMDAvKTsKbm9kZXMueWVhci52YWx1ZT0nMjU2OCc7YXdhaXQgbm9kZXMueWVhci5vbmNoYW5nZSgpO2Fzc2VydC5tYXRjaChub2Rlcy5yb3dzLmlubmVySFRNTCwvNDcsMTAwLyk7Cm5vZGVzLnNlcmllcy52YWx1ZT0nYW50Jztub2Rlcy5zZXJpZXMub25jaGFuZ2UoKTthc3NlcnQubWF0Y2gobm9kZXMucm93cy5pbm5lckhUTUwsLzk5LjAwIFVTRC8pOwphc3NlcnQuZXF1YWwoc2Vlbi5sZW5ndGgsNik7CmNvbnNvbGUubG9nKCdQQVNTOiBzaXggZGF0YSBmaWxlcywgY29sb3Igc3RhdGVzLCB5ZWFyIGFuZCBzZXJpZXMgc2VsZWN0b3JzJyk7Cg==
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync('index.html','utf8');
+const nodes=Object.fromEntries(['year','series','cards','chart','rows','status'].map(k=>[k,{value:k==='year'?'2569':'',innerHTML:'',replaceChildren(){this.innerHTML=''}}]));
+const seen=[];
+for(const year of [2025,2026]) {
+ const ids=[];
+ for(const group of ['gold','fuel','stocks']){
+  const json=JSON.parse(readFileSync('data/'+year+'/'+group+'.json','utf8'));
+  assert.equal(json.year,year);assert.equal(json.demo,true);
+  for(const {id,points} of json.series){
+   ids.push(id);assert.equal(points.length,6);
+   assert.equal(new Set(points.map(p=>p.date)).size,6);
+   assert.ok(points.every(p=>p.date.startsWith(year+'-')&&Number.isFinite(p.value)));
+  }
+ }
+ assert.equal(new Set(ids).size,8);
+}
+vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],{
+ document:{getElementById:id=>nodes[id]},
+ Option:function(label,id){this.value=id},
+ fetch:async url=>{seen.push(url);return {ok:true,json:async()=>JSON.parse(readFileSync(url,'utf8'))}}
+});
+await new Promise(resolve=>setImmediate(resolve));
+assert.ok(nodes.cards.innerHTML.includes('value up')&&nodes.cards.innerHTML.includes('value down')&&nodes.cards.innerHTML.includes('value flat'));
+assert.match(nodes.rows.innerHTML,/49,300/);
+nodes.year.value='2568';await nodes.year.onchange();assert.match(nodes.rows.innerHTML,/47,100/);
+nodes.series.value='ant';nodes.series.onchange();assert.match(nodes.rows.innerHTML,/99.00 USD/);
+assert.equal(seen.length,6);
+console.log('PASS: six data files, color states, year and series selectors');
