@@ -4,9 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Market Year</title>
-  <link rel="stylesheet" href="./assets/board.css">
-  <script defer src="./assets/calendar-v1.js?v=2"></script>
-  <script type="module" src="./assets/board.mjs"></script>
+  <link rel="stylesheet" href="./assets/board.css?v=official-fuel">
+  <script type="module" src="./assets/official-fuel.mjs?v=1"></script>
 </head>
 <body>
   <header>
@@ -17,10 +16,6 @@
         </svg>
         Market Year
       </h1>
-      <div class="controls">
-        <label><span id="asset-label"></span><select id="series" disabled></select></label>
-        <label><span id="year-label"></span><select id="year"><option value="2569">2569</option><option value="2568">2568</option></select></label>
-      </div>
       <div class="language" role="group" aria-label="ภาษา / Language">
         <button lang="th" id="th" aria-pressed="true">ไทย</button>
         <button lang="en" id="en" aria-pressed="false">English</button>
@@ -28,44 +23,38 @@
     </div>
   </header>
   <main class="container">
-    <div class="notice">
-      <p id="status" role="status"></p>
-      <button id="retry" hidden></button>
-    </div>
-    <div id="board" hidden>
-      <div class="workspace">
-        <section class="plot" aria-labelledby="selected-name">
-          <div id="day-detail" aria-live="polite" aria-atomic="true"></div>
-          <div class="legend"><span id="chart-sub"></span><span id="simulation"></span></div>
-          <div id="chart"></div>
-        </section>
-        <section class="calendar" aria-label="ปฏิทินราคา">
-          <div id="shadcn-calendar"></div>
-          <div class="key"><span id="available"></span><span id="missing"></span></div>
-        </section>
+    <section class="official" aria-labelledby="official-title">
+      <h2 id="official-title">ราคาน้ำมันจริงในกรุงเทพฯ</h2>
+      <p id="official-description">ค่าเฉลี่ยถ่วงน้ำหนักรายเดือนของ สนพ. ไม่ใช่ราคาปั๊มรายวัน</p>
+      <div class="official-controls">
+        <label><span id="official-product-label">ชนิดน้ำมัน</span> <select id="official-product"></select></label>
+        <label><span id="official-year-label">ปี พ.ศ.</span> <select id="official-year"><option value="2026">2569</option><option value="2025">2568</option></select></label>
       </div>
-      <details id="table-view">
-        <summary id="table-title"></summary>
+      <p id="official-status" role="status">กำลังโหลดข้อมูล สนพ.…</p>
+      <button type="button" id="official-retry" hidden>ลองใหม่</button>
+      <div id="official-chart" aria-hidden="true"></div>
+      <details id="official-table" hidden>
+        <summary id="official-table-label">ดูราคาจริงแบบตาราง</summary>
         <div class="table-wrap">
-          <table>
-            <caption id="caption"></caption>
-            <thead><tr><th scope="col" id="date-label"></th><th scope="col" id="price-label"></th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
+          <table><caption id="official-caption"></caption><thead><tr><th id="official-month-label" scope="col">เดือน</th><th id="official-price-label" scope="col">บาท/ลิตร</th></tr></thead><tbody id="official-rows"></tbody></table>
         </div>
       </details>
-      <section class="quotes" aria-labelledby="latest">
-        <h2 id="latest"></h2>
-        <div id="cards"></div>
-      </section>
-    </div>
-    <section class="source">
-      <h2 id="sources"></h2>
+      <p class="official-links"><a id="eppo-link" href="https://catalog.eppo.go.th/dataset/33ee54ae-0967-46a5-945d-40cdb12cda4f/resource/079c3c22-d46d-4c05-965f-17d44b922e53">ชุดข้อมูลต้นทาง สนพ. (Open Data Common)</a></p>
+    </section>
+    <section class="source" aria-labelledby="daily-title">
+      <h2 id="daily-title">ราคารายวันจากต้นทาง</h2>
+
       <details>
-        <summary id="or-title"></summary>
-        <p><span id="or-note"></span> <a href="https://www.pttor.com/news/oil-price" id="or-link"></a></p>
+        <summary id="or-title">กระดานราคาน้ำมันล่าสุดจาก OR</summary>
+        <p><span id="or-note">ข้อมูลจริงจาก OR แยกจากกราฟเฉลี่ยรายเดือน</span> <a href="https://www.pttor.com/news/oil-price" id="or-link">ดูราคาปัจจุบันและย้อนหลังที่ OR</a></p>
         <iframe loading="lazy" title="กระดานราคาน้ำมัน OR" data-src="https://www.pttor.com/oil_price_board"></iframe>
       </details>
+      <p class="official-links" id="market-links"><span id="market-links-label">ราคาจริงจากต้นทาง (ยังไม่มีกราฟบนเว็บนี้):</span>
+        <a id="gold-link" href="https://announce.goldtraders.or.th/">ทองไทย</a> ·
+        <a href="https://www.nasdaq.com/market-activity/stocks/mu">MU</a> ·
+        <a href="https://www.nasdaq.com/market-activity/stocks/ant">ANT</a>
+      </p>
+
     </section>
   </main>
 </body>
