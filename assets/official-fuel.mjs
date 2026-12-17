@@ -6,7 +6,22 @@ const names = {
   g91: ['แก๊สโซฮอล์ 91','Gasohol 91'], e20: ['แก๊สโซฮอล์ E20','Gasohol E20']
 };
 const pairs = {
-  'official-title': ['ราคาน้ำมันจริงในกรุงเทพฯ','Bangkok retail fuel prices'],
+  'official-title': ['ราคาน้ำมันย้อนหลังรายเดือน','Monthly fuel price history'],
+  'daily-snapshot-title': ['ราคาทองและน้ำมันรายวัน','Daily gold and fuel prices'],
+  'snapshot-date': ['17 ธ.ค. 2569 · รอบ 09:30 น. (ไทย)','17 Dec 2026 · 09:30 ICT snapshot'],
+  'snapshot-gold': ['ทองคำแท่ง 96.5%','Thai gold bar 96.5%'],
+  'snapshot-gold-time': ['ประกาศครั้งที่ 2 เวลา 09:28 น.','Second announcement at 09:28 ICT'],
+  'snapshot-gold-source': ['สมาคมค้าทองคำ','Gold Traders Association'],
+  'snapshot-buy': ['ร้านรับซื้อ','Dealer buys'],
+  'snapshot-sell': ['ร้านขายออก','Dealer sells'],
+  'snapshot-gold-unit': ['บาทต่อทองคำ 1 บาท','THB per baht-weight of gold'],
+  'snapshot-fuel': ['น้ำมัน PTT Station กทม. และปริมณฑล','PTT Station · Bangkok and vicinity'],
+  'snapshot-fuel-time': ['มีผลตั้งแต่ 12 ธ.ค. 2569 เวลา 05:00 น.','Effective 12 Dec 2026 at 05:00 ICT'],
+  'snapshot-diesel': ['ดีเซล B7','Diesel B7'],
+  'snapshot-g95': ['แก๊สโซฮอล์ 95','Gasohol 95'],
+  'snapshot-g91': ['แก๊สโซฮอล์ 91','Gasohol 91'],
+  'snapshot-e20': ['แก๊สโซฮอล์ E20','Gasohol E20'],
+  'snapshot-fuel-unit': ['บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)','THB/L excluding applicable local tax'],
   'official-description': ['ค่าเฉลี่ยถ่วงน้ำหนักรายเดือนของ สนพ. ไม่ใช่ราคาปั๊มรายวัน','EPPO monthly weighted averages, not daily station prices'],
   'official-year-label': ['ปี พ.ศ.','Year'],
   'official-product-label': ['ชนิดน้ำมัน','Fuel grade'],

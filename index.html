@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Market Year</title>
-  <link rel="stylesheet" href="./assets/board.css?v=official-fuel">
-  <script type="module" src="./assets/official-fuel.mjs?v=1"></script>
+  <link rel="stylesheet" href="./assets/board.css?v=daily-20261217">
+  <script type="module" src="./assets/official-fuel.mjs?v=2"></script>
 </head>
 <body>
   <header>
@@ -23,8 +23,34 @@
     </div>
   </header>
   <main class="container">
+    <section class="daily" id="daily-2026-12-17" aria-labelledby="daily-snapshot-title">
+      <h2 id="daily-snapshot-title">ราคาทองและน้ำมันรายวัน</h2>
+      <p class="snapshot-date"><time id="snapshot-date" datetime="2026-12-17T09:30:00+07:00">17 ธ.ค. 2569 · รอบ 09:30 น. (ไทย)</time></p>
+      <div class="daily-grid">
+        <article aria-labelledby="snapshot-gold">
+          <h3 id="snapshot-gold">ทองคำแท่ง 96.5%</h3>
+          <p class="snapshot-meta"><time id="snapshot-gold-time" datetime="2026-12-17T09:28:00+07:00">ประกาศครั้งที่ 2 เวลา 09:28 น.</time> · <a id="snapshot-gold-source" href="https://sideb.goldtraders.or.th/UpdatePriceList.aspx">สมาคมค้าทองคำ</a></p>
+          <dl class="daily-quotes">
+            <div><dt id="snapshot-buy">ร้านรับซื้อ</dt><dd>58,950</dd></div>
+            <div><dt id="snapshot-sell">ร้านขายออก</dt><dd>59,150</dd></div>
+          </dl>
+          <p class="snapshot-meta" id="snapshot-gold-unit">บาทต่อทองคำ 1 บาท</p>
+        </article>
+        <article aria-labelledby="snapshot-fuel">
+          <h3 id="snapshot-fuel">น้ำมัน PTT Station กทม. และปริมณฑล</h3>
+          <p class="snapshot-meta"><time id="snapshot-fuel-time" datetime="2026-12-12T05:00:00+07:00">มีผลตั้งแต่ 12 ธ.ค. 2569 เวลา 05:00 น.</time> · <a href="https://www.pttor.com/news/oil-price">OR</a></p>
+          <dl class="daily-quotes">
+            <div><dt id="snapshot-diesel">ดีเซล B7</dt><dd>38.64</dd></div>
+            <div><dt id="snapshot-g95">แก๊สโซฮอล์ 95</dt><dd>38.19</dd></div>
+            <div><dt id="snapshot-g91">แก๊สโซฮอล์ 91</dt><dd>37.82</dd></div>
+            <div><dt id="snapshot-e20">แก๊สโซฮอล์ E20</dt><dd>29.60</dd></div>
+          </dl>
+          <p class="snapshot-meta" id="snapshot-fuel-unit">บาท/ลิตร ไม่รวมภาษีบำรุงท้องที่ (ถ้ามี)</p>
+        </article>
+      </div>
+    </section>
     <section class="official" aria-labelledby="official-title">
-      <h2 id="official-title">ราคาน้ำมันจริงในกรุงเทพฯ</h2>
+      <h2 id="official-title">ราคาน้ำมันย้อนหลังรายเดือน</h2>
       <p id="official-description">ค่าเฉลี่ยถ่วงน้ำหนักรายเดือนของ สนพ. ไม่ใช่ราคาปั๊มรายวัน</p>
       <div class="official-controls">
         <label><span id="official-product-label">ชนิดน้ำมัน</span> <select id="official-product"></select></label>

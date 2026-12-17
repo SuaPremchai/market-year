@@ -19,6 +19,10 @@ for(const width of [390,1280]){
     field.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
   };
   await until(()=>find('#official-retry')?.hidden===false);
+  check(find('main > section')?.id==='daily-2026-12-17','daily snapshot must be first');
+  check([...frame.contentDocument.querySelectorAll('.daily-quotes dd')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
+  check(find('#snapshot-gold-time').dateTime==='2026-12-17T09:28:00+07:00','gold announced time, not report time');
+  check(find('#snapshot-fuel-time').dateTime==='2026-12-12T05:00:00+07:00','OR effective day, not report day');
   check(!find('#official-status strong') && find('#official-table').hidden,'Failure must not show any price');
   find('#official-retry').click();
   await until(()=>find('#official-status strong'));
@@ -31,7 +35,7 @@ for(const width of [390,1280]){
   find('#official-table summary').click();
   check(find('#official-table').open,'accessible data table');
   find('#en').click();
-  await until(()=>find('#official-title').textContent.includes('Bangkok'));
+  await until(()=>find('#daily-snapshot-title').textContent==='Daily gold and fuel prices');
   check(find('#official-year').value==='2025' && find('#official-product').value==='g91','language keeps filters');
   find('.source summary').click();
   await until(()=>find('.source iframe').src.includes('lang=en'));
