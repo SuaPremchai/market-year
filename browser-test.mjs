@@ -24,10 +24,40 @@ for(const width of [390,1280]){
   check(find('#snapshot-gold-time').dateTime==='2026-12-17T09:28:00+07:00','gold announced time, not report time');
   check(find('#snapshot-fuel-time').dateTime==='2026-12-12T05:00:00+07:00','OR effective day, not report day');
   check(!find('#official-status strong') && find('#official-table').hidden,'Failure must not show any price');
+  const input=(s,v)=>{
+    const el=find(s);
+    el.value=v;
+    el.dispatchEvent(new frame.contentWindow.Event('input',{bubbles:true}));
+  };
+  find('#open-calculator').click();
+  check(find('#calc').open && find('#result b').textContent.includes('1,545.60'),'40 litres of B7 from daily snapshot while EPPO is offline');
+  select('#calc-grade','e20');
+  check(find('#result b').textContent.includes('1,184.00'),'E20 cost');
+  find('#reverse').click();
+  input('#amount','1,480');
+  check(find('#result b').textContent.includes('50.00'),'budget to litres');
+  input('#amount','-1');
+  check(!find('#result b') && find('#amount').getAttribute('aria-invalid')==='true','invalid amount');
+  find('#calc-gold').click();
+  find('#presets button').click();
+  check(find('#result').textContent.includes('14,737.50') && find('#result').textContent.includes('14,787.50'),'quarter baht gold');
+  find('#close-calc').click();
   find('#official-retry').click();
   await until(()=>find('#official-status strong'));
   check(find('#official-status strong').textContent==='40.26','EPPO September B7');
   check(find('#official-rows').children.length===9 && find('#official-chart svg'),'EPPO nine months; no invented months');
+  check(find('#official-status').textContent.includes('+2.67 (+7.10%)'),'September change');
+  check(find('.primary-line').querySelectorAll('circle').length===9,'no invented monthly points');
+  find('#compare').click();
+  check(find('.secondary').querySelectorAll('circle').length===12,'overlay second year');
+  input('#cursor',10);
+  check(!find('#official-status strong') && !find('.primary-line .chosen') &&
+    find('#official-status').textContent.includes('ไม่มีข้อมูล'),'October gap remains empty');
+  input('#cursor',4);
+  check(find('#official-status strong').textContent==='44.13','select April');
+  find('[data-grade=e20]').click();
+  check(find('#official-product').value==='e20' && find('#official-status strong').textContent==='36.68','select grade from comparison');
+  input('#cursor',9);
   select('#official-product','g91');
   check(find('#official-status strong').textContent==='38.94','EPPO September gasohol 91');
   select('#official-year','2025');
@@ -37,6 +67,11 @@ for(const width of [390,1280]){
   find('#en').click();
   await until(()=>find('#daily-snapshot-title').textContent==='Daily gold and fuel prices');
   check(find('#official-year').value==='2025' && find('#official-product').value==='g91','language keeps filters');
+  check(find('#cursor').value==='9' && find('#compare').checked,'language keeps month and comparison');
+  check(find('#csv').download==='eppo-g91-2025.csv','download reflects selected series');
+  find('#theme').click();
+  check(frame.contentDocument.documentElement.dataset.theme==='dark','dark theme');
+  find('#theme').click();
   find('.source summary').click();
   await until(()=>find('.source iframe').src.includes('lang=en'));
   check(frame.contentDocument.documentElement.scrollWidth<=width,'horizontal overflow '+width);
@@ -52,12 +87,13 @@ const server=createServer(async(req,res)=>{
   const path=url.pathname;
   if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
   if(path==='/mock-or'){res.end('OR board test stand-in');return;}
-  if(!/^\/(index\.html|assets\/(board\.css|official-fuel\.mjs)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!/^\/(index\.html|assets\/(board\.css|official-fuel\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path.endsWith('.json') && fail){fail=false;res.writeHead(503);res.end();return;}
   if(url.searchParams.has('fail'))fail=true;
   try{
     const body=path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or'):await readFile('.'+path);
-    const contentType=path.endsWith('.css')?'text/css':path.endsWith('.mjs')?'text/javascript':path.endsWith('.json')?'application/json':'text/html';
+    const types={woff2:'font/woff2',svg:'image/svg+xml',css:'text/css',mjs:'text/javascript',json:'application/json',html:'text/html'};
+    const contentType=types[path.split('.').at(-1)];
     res.writeHead(200,{'Content-Type':contentType+'; charset=utf-8'});res.end(body);
   }catch{res.writeHead(404);res.end();}
 });
