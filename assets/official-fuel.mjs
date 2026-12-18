@@ -1,5 +1,5 @@
 import {plot, selectMonth, sparkline, valueAt, monthlyChange, csv} from './history.mjs?v=motion';
-import {setupCalculator, rate} from './calculator.mjs?v=motion';
+import {setupCalculator, rate} from './calculator.mjs?v=split-daily';
 
 const $ = id => document.getElementById(id);
 const source = 'https://catalog.eppo.go.th/dataset/33ee54ae-0967-46a5-945d-40cdb12cda4f/resource/079c3c22-d46d-4c05-965f-17d44b922e53';
@@ -73,7 +73,7 @@ const copy = {
   'grade-note': ['ส่วนต่างเทียบเดือนก่อน','Changes vs previous month'],
   'chart-help': ['ใช้ลูกศรซ้ายขวาเพื่อเลือกเดือน','Use the left and right arrows to choose a month.'],
   'eppo-link': ['ชุดข้อมูล สนพ. (Open Data Common)','EPPO dataset (Open Data Common)'],
-  'gold-link': ['ราคาทองไทย','Thai gold'], 'daily-title': ['แหล่งข้อมูลรายวัน','Daily price sources'],
+  'gold-link': ['ราคาทองไทยย้อนหลัง','Thai gold archive'], 'daily-title': ['แหล่งข้อมูลรายวัน','Daily price sources'],
   'or-title': ['กระดานราคาน้ำมันล่าสุดจาก OR','Current OR fuel price board'],
   'or-note': ['ข้อมูลจาก OR แยกจากราคาเฉลี่ยรายเดือน','The OR board shows station prices separately from EPPO monthly averages.'],
   'or-link': ['ราคาปัจจุบันและย้อนหลังที่ OR','Current and historical prices at OR'],
@@ -119,49 +119,55 @@ export function mountOfficialFuel() {
   }
 
   function showDailyChanges() {
-    const date = $('snapshot-date').dateTime;
-    const previous = document.querySelector('.daily').dataset.previousDate;
-    const valid = isPreviousDay(date,previous);
-    const day = valid ? new Date(previous).toLocaleDateString(t('th-TH','en-GB'), {
-      timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'
-    }) : '';
-    $('previous-date').textContent = valid ? t('เทียบราคาสิ้นวัน '+day,'Compared with '+day+' closing prices')
-      : t('ไม่มีราคาของวันก่อนหน้า','No previous-day prices');
-    for (const id of ['buy','sell',...Object.keys(names)]) {
-      const cell = $('snapshot-'+id).nextElementSibling;
-      cell.querySelector('small')?.remove();
-      if (!valid) continue;
-      const prior = Number(cell.dataset.previous);
-      const delta = dailyChange(date, previous, rate(id), prior);
-      const label = document.createElement('small');
-      if (delta === null) {
-        label.textContent = t('ไม่มีราคาเดิม','No prior price');
-      } else {
-        const gold = id === 'buy' || id === 'sell';
-        const format = value => gold ? value.toLocaleString('en-US') : money(value);
-        label.className = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
-        const direction = delta > 0 ? t('เพิ่มขึ้น +','Up +') : delta < 0 ? t('ลดลง −','Down −') : t('คงที่ ','Flat ');
-        label.textContent = direction + format(Math.abs(delta));
-        const from = document.createElement('span');
-        from.className = 'sr';
-        from.textContent = t(' จาก ',' from ')+format(prior);
-        label.append(from);
-        label.title = day+' · '+format(prior);
+    for (const [asset,ids] of [['gold',['buy','sell']],['fuel',Object.keys(names)]]) {
+      const date = $('snapshot-'+asset+'-date').dateTime;
+      const previous = document.querySelector('.'+asset).dataset.previousDate;
+      const valid = isPreviousDay(date,previous);
+      const day = valid ? new Date(previous).toLocaleDateString(t('th-TH','en-GB'), {
+        timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'
+      }) : '';
+      $(asset+'-previous-date').textContent = valid ? t('เทียบ '+day,'vs '+day+' close')
+        : t('ไม่มีราคาของวันก่อนหน้า','No previous-day prices');
+      for (const id of ids) {
+        const cell = $('snapshot-'+id).nextElementSibling;
+        cell.querySelector('small')?.remove();
+        if (!valid) continue;
+        const prior = Number(cell.dataset.previous);
+        const delta = dailyChange(date, previous, rate(id), prior);
+        const label = document.createElement('small');
+        if (delta === null) {
+          label.textContent = t('ไม่มีราคาเดิม','No prior price');
+        } else {
+          const gold = id === 'buy' || id === 'sell';
+          const format = value => gold ? value.toLocaleString('en-US') : money(value);
+          label.className = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
+          const direction = delta > 0 ? t('เพิ่มขึ้น +','Up +') : delta < 0 ? t('ลดลง −','Down −') : t('คงที่ ','Flat ');
+          label.textContent = direction + format(Math.abs(delta));
+          const from = document.createElement('span');
+          from.className = 'sr';
+          from.textContent = t(' จาก ',' from ')+format(prior);
+          label.append(from);
+          label.title = day+' · '+format(prior);
+        }
+        cell.append(label);
       }
-      cell.append(label);
     }
   }
 
   let periodTimer;
   function labelDailyPeriod() {
     clearTimeout(periodTimer);
-    const tag = $('daily-period');
-    const remaining = todayLabelLifetime($('snapshot-date').dateTime);
-    const today = remaining > 0;
-    // No periodic timer when showing an older snapshot.
-    if (today) periodTimer = setTimeout(labelDailyPeriod, remaining);
-    tag.textContent = today ? t('วันนี้','Today') : t('รายวัน','Daily');
-    tag.dataset.today = String(today);
+    $('daily-period').textContent = t('รายวัน','Daily');
+    const lifetimes = [];
+    for (const asset of ['gold','fuel']) {
+      const tag = $(asset+'-period');
+      const remaining = todayLabelLifetime($('snapshot-'+asset+'-date').dateTime);
+      const today = remaining > 0;
+      if (today) lifetimes.push(remaining);
+      tag.textContent = today ? t('วันนี้','Today') : t('รายวัน','Daily');
+      tag.dataset.today = String(today);
+    }
+    if (lifetimes.length) periodTimer = setTimeout(labelDailyPeriod, Math.min(...lifetimes));
   }
   window.addEventListener('pageshow', labelDailyPeriod);
   document.addEventListener('visibilitychange', () => {
@@ -175,7 +181,10 @@ export function mountOfficialFuel() {
     });
     const date = id => local(id,{day:'numeric',month:'short',year:'numeric'});
     const time = id => local(id,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}) + t(' น.',' ICT');
-    $('snapshot-date').textContent = date('snapshot-date') + t(' · รอบ ',' · ') + time('snapshot-date') + t(' (ไทย)',' snapshot');
+    for (const asset of ['gold','fuel']) {
+      const id = 'snapshot-'+asset+'-date';
+      $(id).textContent = date(id) + ' · ' + time(id);
+    }
     const number = $('snapshot-gold-time').dataset.issue;
     $('snapshot-gold-time').textContent = t('ประกาศครั้งที่ '+number+' เวลา ','Issue '+number+' · ') + time('snapshot-gold-time');
     $('snapshot-fuel-time').textContent = t('มีผลตั้งแต่ ','Effective ') + date('snapshot-fuel-time') + t(' เวลา ',' at ') + time('snapshot-fuel-time');

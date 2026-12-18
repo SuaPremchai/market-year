@@ -50,7 +50,7 @@ export function setupCalculator(t, grades, money) {
 
   function render() {
     const gold = mode === 'gold', budget = mode === 'budget';
-    $('calc-date').textContent = $('snapshot-date').textContent;
+    $('calc-date').textContent = $(gold ? 'snapshot-gold-date' : 'snapshot-fuel-date').textContent;
     $('calc-fuel').textContent = t('น้ำมัน','Fuel');
     $('calc-gold').textContent = t('ทองคำแท่ง','Gold bar');
     $('calc-gold').setAttribute('aria-pressed',gold);

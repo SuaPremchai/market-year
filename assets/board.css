@@ -437,3 +437,13 @@ dialog label,#fuel-picker span { font-size:.9rem; font-weight:550 }
     border-bottom:1px solid currentColor; font-weight:650;
   }
 }
+
+/* Each asset carries its own checked date, so an early fuel update cannot relabel gold. */
+.daily article .snapshot-date { justify-items:start; margin-top:4px; font-size:.84rem; line-height:1.4; }
+.daily article .snapshot-date > p:first-child { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+.daily article .previous-date { font-size:.75rem; color:var(--muted); }
+.daily article .period-tag { padding:2px 7px; font-size:.73rem; }
+@media (max-width:740px) {
+  .daily .section-title { flex-direction:row; align-items:center; flex-wrap:wrap; }
+  .daily article .snapshot-date { margin-top:3px; }
+}
