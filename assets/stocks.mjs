@@ -55,6 +55,8 @@ if(typeof document !== 'undefined') {
   const explicit=watchlistFromURL(location.href);
   let {symbols,active}=explicit??restore(raw), loaded=false, language='',theme='', message='';
   let tapeKey='',chartKey='',drag=null,dragFrame=0;
+  const widgetStates={ticker:'idle',chart:'idle'}, widgetCleanup=new WeakMap();
+  let recoveredOnResume=false;
   const list=$('stock-list');
   const en=()=>document.documentElement.lang==='en';
   const t=(th,eng)=>en()?eng:th;
@@ -84,8 +86,27 @@ if(typeof document !== 'undefined') {
     $('stock-status').textContent=messages[code]||'';
   }
   const sourceURL=symbol=>'https://www.tradingview.com/symbols/'+symbol.replace(':','-')+'/';
-  function embed(host,kind,config){
+  function showWidgetStatus(){
+    const c=widgetStates.chart, tick=widgetStates.ticker;
+    const messages={
+      idle:t('กำลังเตรียมกราฟ…','Preparing chart…'),
+      loading:t('กำลังโหลดกราฟจาก TradingView…','Loading TradingView chart…'),
+      slow:t('กราฟยังโหลดไม่เสร็จ ลองโหลดกราฟใหม่','Chart is taking longer than expected. Try reloading.'),
+      error:t('โหลดกราฟไม่สำเร็จ ลองโหลดใหม่หรือเปิดใน TradingView','Chart could not load. Retry or open TradingView.')
+    };
+    $('stock-widget-status').textContent=messages[c]??(
+      ['slow','error'].includes(tick)?t('แถบราคายังไม่โหลด ลองโหลดกราฟใหม่','Quote strip unavailable. Try reloading.'):
+      t('หากกราฟว่าง ให้ลองโหลดใหม่หรือเปิดใน TradingView','If the chart is blank, reload it or open TradingView.'));
+    $('stock-widget-status').dataset.state=c;
+  }
+  function clearWidget(host){
+    widgetCleanup.get(host)?.();
+    widgetCleanup.delete(host);
     host.replaceChildren();
+  }
+  function embed(host,kind,config){
+    clearWidget(host);
+    const stateKey=kind==='ticker-tape'?'ticker':'chart';
     const wrapper=document.createElement('div'); wrapper.className='tradingview-widget-container';
     const content=document.createElement('div'); content.className='tradingview-widget-container__widget'; wrapper.append(content);
     const copyright=document.createElement('div'); copyright.className='tradingview-widget-copyright';
@@ -95,8 +116,36 @@ if(typeof document !== 'undefined') {
     script.type='text/javascript'; script.async=true;
     script.src='https://s3.tradingview.com/external-embedding/embed-widget-'+kind+'.js';
     script.textContent=JSON.stringify(config);
-    script.onerror=()=>{if(wrapper.isConnected)status('provider');};
+    let timer, observer, iframe, disposed=false;
+    const state=value=>{
+      if(disposed||!wrapper.isConnected)return;
+      widgetStates[stateKey]=value;
+      showWidgetStatus();
+    };
+    const cleanup=()=>{
+      disposed=true;clearTimeout(timer);observer?.disconnect();
+    };
+    widgetCleanup.set(host,cleanup);
+    // Observe only our own iframe element, never the third-party document.
+    // The load event confirms navigation, not that market data rendered.
+    observer=new MutationObserver(()=>{
+      const next=wrapper.querySelector('iframe');
+      if(!next||next===iframe)return;
+      iframe=next;
+      iframe.addEventListener('load',()=>{clearTimeout(timer);state('frame');},{once:true});
+      iframe.addEventListener('error',()=>{clearTimeout(timer);state('error');},{once:true});
+    });
+    observer.observe(wrapper,{childList:true,subtree:true});
+    script.onerror=()=>{clearTimeout(timer);state('error');};
+    widgetStates[stateKey]='loading';
     wrapper.append(script); host.append(wrapper);
+    showWidgetStatus();
+    timer=setTimeout(()=>state('slow'),12000);
+  }
+  function reloadWidgets(){
+    if(!symbols.length)return;
+    loaded=true;tapeKey='';chartKey='';
+    renderWidgets();
   }
   function renderWidgets(){
     if(!loaded) return;
@@ -106,13 +155,13 @@ if(typeof document !== 'undefined') {
     if(tapeKey!==tk){
       tapeKey=tk;
       if(symbols.length) embed($('stock-tickers'),'ticker-tape',{symbols:symbols.map(s=>({proName:s,title:s.split(':')[1]})),colorTheme,locale,isTransparent:false,showSymbolLogo:true,displayMode:'adaptive'});
-      else $('stock-tickers').replaceChildren();
+      else {clearWidget($('stock-tickers'));widgetStates.ticker='idle';}
     }
     const ck=JSON.stringify([active,colorTheme,locale]);
     if(chartKey!==ck){
       chartKey=ck;
-      if(active) embed($('stock-chart'),'symbol-overview',{symbols:[[active,active+'|1D']],chartOnly:false,width:'100%',height:'100%',locale,colorTheme,autosize:true,isTransparent:false,showVolume:false,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:'right',scaleMode:'Normal',fontFamily:'-apple-system, BlinkMacSystemFont, Trebuchet MS, Roboto, Ubuntu, sans-serif',fontSize:'12',noTimeScale:false,valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',dateRanges:['1d|1','1m|30','3m|60','12m|1D','60m|1W','all|1M']});
-      else $('stock-chart').replaceChildren();
+      if(active) embed($('stock-chart'),'symbol-overview',{symbols:[[active,active+'|1D']],chartOnly:false,width:'100%',height:400,locale,colorTheme,autosize:false,isTransparent:false,showVolume:false,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:'right',scaleMode:'Normal',fontFamily:'-apple-system, BlinkMacSystemFont, Trebuchet MS, Roboto, Ubuntu, sans-serif',fontSize:'12',noTimeScale:false,valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',dateRanges:['1d|1','1m|30','3m|60','12m|1D','60m|1W','all|1M']});
+      else {clearWidget($('stock-chart'));widgetStates.chart='idle';}
     }
   }
   function reorder(from,to,focus){
@@ -220,6 +269,7 @@ if(typeof document !== 'undefined') {
       };
       li.append(handle,select,remove);list.append(li);
     }
+    showWidgetStatus();
     if(focus==='input') $('stock-symbol').focus();
     else if(focus) [...list.querySelectorAll(focusKind==='handle'?'[data-handle]':'[data-stock]')].find(b=>(focusKind==='handle'?b.dataset.handle:b.dataset.stock)===focus)?.focus({preventScroll:focusKind==='handle'});
     renderWidgets();
@@ -233,6 +283,8 @@ if(typeof document !== 'undefined') {
       'stock-symbol-label':t('ตัวย่อหุ้น','Symbol'),
       'stock-add-label':t('ติดดาว','Star'),
       'stock-backup':t('คัดลอกลิงก์รายการ','Copy watchlist link'),
+      'stock-chart-retry':t('โหลดกราฟใหม่','Reload chart'),
+      'stock-source-label':t('เปิดใน TradingView','Open TradingView'),
       'stock-restore-summary':t('กู้คืนจากลิงก์สำรอง','Restore from backup link'),
       'stock-restore-label':t('วางลิงก์ Watchlist ที่เคยสำรองไว้','Paste your saved watchlist link'),
       'stock-restore-button':t('แทนรายการปัจจุบัน','Replace current list'),
@@ -291,10 +343,23 @@ if(typeof document !== 'undefined') {
     if(theme!==document.documentElement.dataset.theme){theme=document.documentElement.dataset.theme;renderWidgets();}
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-theme']});
   const start=()=>{if(!loaded){loaded=true;renderWidgets();}};
+  $('stock-chart-retry').addEventListener('click',reloadWidgets);
   root.addEventListener('focusin',start,{once:true});
   root.addEventListener('click',start,{once:true});
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();start();}},{rootMargin:'150px'});
     observer.observe(root);
   } else start();
+  // Home Screen Web Apps can resume at a restored scroll position before an
+  // intersection callback is delivered. A single deferred startup is a fallback.
+  setTimeout(()=>{if(!document.hidden)start();},1500);
+  function resumeWidgets(){
+    if(document.hidden)return;
+    if(!loaded){start();return;}
+    if(!recoveredOnResume&&Object.values(widgetStates).some(s=>s==='slow'||s==='error')){
+      recoveredOnResume=true;reloadWidgets();
+    }
+  }
+  window.addEventListener('pageshow',event=>{if(event.persisted)resumeWidgets();});
+  document.addEventListener('visibilitychange',resumeWidgets);
 }

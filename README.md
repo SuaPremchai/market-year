@@ -64,3 +64,7 @@ Browser displays the newest published Thai 96.5% bar quote from the documented p
 Home Screen name is **Market**. The same vector mark is used in the existing Market Year header and browser favicon; 180px Apple touch icon and 192/512px manifest PNG assets are full-bleed. The relative start URL and scope preserve GitHub Pages deployment. No service worker is added, so live data is not accidentally cached. If iOS keeps an existing old Home Screen icon, save the Watchlist backup link before adding the website again in Safari. Do not delete the old shortcut until the new one works.
 
 If installing into a new isolated Home Screen app, use **Restore from backup link** and paste the previously saved Market Year link to recover the watchlist directly in the new app without login or migration access.
+
+
+### TradingView recovery on mobile
+Symbol Overview uses an explicit 400px frame height (no percentage flex height). Intersection loading has a one-shot timed fallback and the Home Screen resume path can retry once after an error. The chart always offers reload and a direct TradingView link; loading/timeout/error messages do not assert that cross-origin data is available. No storage or tracking settings changed.

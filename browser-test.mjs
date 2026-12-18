@@ -180,6 +180,17 @@ for(const width of [390,1280]){
   await until(()=>find('#stock-chart .tradingview-widget-container'));
   check(find('#stock-chart script').textContent.includes('NYSE:T11'),'only active chart configured');
   check(JSON.parse(find('#stock-tickers script').textContent).symbols.length===14,'ticker tape configured');
+  check(JSON.parse(find('#stock-chart script').textContent).height===400 && JSON.parse(find('#stock-chart script').textContent).autosize===false,'explicit chart height');
+  await until(()=>find('#stock-chart iframe'));
+  check(find('#stock-chart iframe').getBoundingClientRect().height===400,'nonzero fixed chart iframe on both viewport sizes');
+  const oldChartScript=find('#stock-chart script');
+  oldChartScript.dispatchEvent(new frame.contentWindow.Event('error'));
+  check(find('#stock-widget-status').dataset.state==='error','inline graph failure');
+  find('#stock-chart-retry').click();
+  await until(()=>find('#stock-chart iframe'));
+  check(find('#stock-chart script')!==oldChartScript && find('#stock-chart-title').textContent==='NYSE:T11','retry rebuilds selected widget without deleting watchlist');
+  check(find('#stocks-count').textContent==='14 / 15','retry preserves watchlist');
+
   find('#theme').click();
   await until(()=>JSON.parse(find('#stock-chart script').textContent).colorTheme==='dark');
   find('#theme').click();
@@ -249,7 +260,8 @@ const server=createServer(async(req,res)=>{
     const body={status:'ok',source:{url:source},date_iso:date,updated_at:stamp,time,round,bar:{buy,sell},stats:{close:sell,updates:round,previous_close:59200},canonical_url:canonical,retrieval:{state:daily?'verified_daily_record':'current_verified_announcement',matches_requested_date:daily,facts:{gold_purity_percent:96.5,unit:'THB per one baht-weight',gold_bar_buy:buy,gold_bar_sell:sell},citation:{source_date_iso:date,source_time_bangkok:time,announcement_round:round,snapshot_id:date+'-r'+round,source_url:source,canonical_daily_record:canonical}}};
     res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(body));return;
   }
-  if(path.startsWith('/mock-widget-')){res.writeHead(200,{'Content-Type':'text/javascript'});res.end('');return;}
+  if(path==='/mock-widget-frame'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Widget test frame</title>');return;}
+  if(path.startsWith('/mock-widget-')){res.writeHead(200,{'Content-Type':'text/javascript'});res.end("(()=>{const f=document.createElement('iframe');f.src='/mock-widget-frame';document.currentScript.parentElement.querySelector('.tradingview-widget-container__widget').append(f);})();");return;}
   if(path==='/mock-or'){res.end('OR board test stand-in');return;}
   if(path==='/mock-or-current'){
     if(url.searchParams.get('ok')!=='1'){res.writeHead(503);res.end();return;}

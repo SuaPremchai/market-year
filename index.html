@@ -20,8 +20,8 @@
   </script>
   <link rel="stylesheet" href="./assets/board.css?v=market">
   <link rel="stylesheet" href="./assets/motion.css">
-  <link rel="stylesheet" href="./assets/stocks.css?v=market">
-  <script type="module" src="./assets/stocks.mjs?v=market"></script>
+  <link rel="stylesheet" href="./assets/stocks.css?v=tv-recovery">
+  <script type="module" src="./assets/stocks.mjs?v=tv-recovery"></script>
   <script type="module" src="./assets/official-fuel.mjs?v=market"></script>
 </head>
 <body>
@@ -140,8 +140,12 @@
       <div id="stock-chart-panel" hidden>
         <div class="stock-chart-heading">
           <h3 id="stock-chart-title"></h3>
-          <a id="stock-source" target="_blank" rel="noopener noreferrer">TradingView <svg aria-hidden="true"><use href="#out"/></svg></a>
+          <div class="stock-chart-actions">
+            <button id="stock-chart-retry" type="button">โหลดกราฟใหม่</button>
+            <a id="stock-source" target="_blank" rel="noopener noreferrer"><span id="stock-source-label">เปิดใน TradingView</span> <svg aria-hidden="true"><use href="#out"/></svg></a>
+          </div>
         </div>
+        <p id="stock-widget-status" role="status" aria-live="polite">กำลังโหลดกราฟ…</p>
         <div id="stock-chart" class="stock-chart"></div>
       </div>
       <p id="stock-empty" hidden>ติดดาวหุ้นเพื่อดูราคาและกราฟย้อนหลัง</p>
