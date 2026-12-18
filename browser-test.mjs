@@ -20,12 +20,16 @@ for(const width of [390,1280]){
     field.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
   };
   await until(()=>find('#official-retry')?.hidden===false);
-  check(find('main > section')?.id==='daily-2026-12-17','daily snapshot must be first');
+  check(find('main > section')?.id==='daily','daily snapshot must be first');
   check([...frame.contentDocument.querySelectorAll('.daily-quotes .quote')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
-  check(find('#previous-date').textContent.includes('16 ธ.ค. 2569'),'day before the Bangkok report');
-  const period=find('#daily-period');
-  check((period.dataset.today==='true' && period.textContent==='วันนี้') ||
-    (period.dataset.today==='false' && period.textContent==='รายวัน'),'Thai daily period label');
+  check(find('#gold-previous-date').textContent.includes('16 ธ.ค. 2569') && find('#fuel-previous-date').textContent.includes('17 ธ.ค. 2569'),'independent prior dates');
+  check(find('#snapshot-gold-date').dateTime==='2026-12-17T09:30:00+07:00' && find('#snapshot-fuel-date').dateTime==='2026-12-18T08:14:00+07:00','independent report times');
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  for(const asset of ['gold','fuel']){
+    const period=find('#'+asset+'-period');
+    const isToday=find('#snapshot-'+asset+'-date').dateTime.slice(0,10)===today;
+    check(period.dataset.today===String(isToday) && period.textContent===(isToday?'วันนี้':'รายวัน'),'Thai independent daily period');
+  }
   check(find('#monthly-period').textContent==='รายเดือน','monthly section marker');
   check(getComputedStyle(find('.quote')).fontWeight>=650,'quote has visual priority');
   const dailyChanges=()=>[...frame.contentDocument.querySelectorAll('.daily-quotes small')].map(el=>el.firstChild.textContent);
@@ -45,6 +49,7 @@ for(const width of [390,1280]){
     el.dispatchEvent(new frame.contentWindow.Event('input',{bubbles:true}));
   };
   find('#open-calculator').click();
+  check(find('#calc-date').textContent===find('#snapshot-fuel-date').textContent,'fuel calculation uses fuel timestamp');
   check(find('#calc').open && find('#result b').textContent.includes('1,545.60'),'40 litres of B7 from daily snapshot while EPPO is offline');
   select('#calc-grade','e20');
   check(find('#result b').textContent.includes('1,184.00'),'E20 cost');
@@ -54,6 +59,7 @@ for(const width of [390,1280]){
   input('#amount','-1');
   check(!find('#result b') && find('#amount').getAttribute('aria-invalid')==='true','invalid amount');
   find('#calc-gold').click();
+  check(find('#calc-date').textContent===find('#snapshot-gold-date').textContent,'gold calculation uses gold timestamp');
   find('#presets button').click();
   check(find('#result').textContent.includes('14,737.50') && find('#result').textContent.includes('14,787.50'),'quarter baht gold');
   check(find('#presets [aria-pressed=true]')?.value==='0.25','selected gold preset');
@@ -88,8 +94,14 @@ for(const width of [390,1280]){
   find('#en').click();
   await until(()=>find('#daily-snapshot-title').textContent==='Daily gold and fuel prices');
   check(find('#monthly-period').textContent==='Monthly' &&
-    ['Today','Daily'].includes(find('#daily-period').textContent),'English period labels');
+    find('#daily-period').textContent==='Daily' && ['Today','Daily'].includes(find('#gold-period').textContent) && ['Today','Daily'].includes(find('#fuel-period').textContent),'English period labels');
   check(dailyChanges()[1]==='Up +50' && dailyChanges()[2]==='Flat 0.00','English daily changes');
+  const previousGold=find('.gold').dataset.previousDate;
+  find('.gold').dataset.previousDate='2026-12-15';
+  find('#th').click();
+  check(find('.gold .daily-quotes small')===null && find('.fuel .daily-quotes small')?.textContent.includes('คงที่'),'stale gold prior cannot remove valid fuel comparison');
+  find('.gold').dataset.previousDate=previousGold;
+  find('#en').click();
   const diesel=find('#snapshot-diesel').nextElementSibling;
   diesel.dataset.previous='39.34';
   find('#th').click();
