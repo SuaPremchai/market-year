@@ -43,3 +43,10 @@ Run `node test.mjs` for source data regression tests, and `node browser-test.mjs
 The `Refresh OR fuel prices` GitHub Actions workflow runs on the standard public-repo Ubuntu runner at 05:05 ICT, with a 05:25 retry if a complete observation was not published, and runs on main changes to its own collector/workflow or a manual dispatch. Scheduled runs may be delayed by GitHub. It writes **only** `data/or-fuel-current.json` on the separate `market-data` branch, never main; no credentials are in the website. Pages loads that JSON with a short cache-busting query. OR itself does not allow cross-origin SOAP from Pages; there is no additional infrastructure. The card preserves verified saved values and explicit stale/failure status if the data branch cannot be reached. The gold card continues to use its own independent static snapshot, and calculator updates use the currently displayed fuel price.
 
 No bulk historical OR archive is replicated here; the publisher's historical page is linked and the fetch compares only the prior date. `python3 scripts/test-or.py` runs offline regression checks, while a manual `python3 scripts/refresh-or.py` makes actual read-only API requests.
+
+
+### หุ้นสหรัฐฯ · Watchlist
+- MU / ANT เป็นรายการเริ่มต้น เพิ่มหรือลบดาวได้สูงสุด 15 หุ้น (NASDAQ, NYSE, AMEX) และเลือกดูกราฟทีละตัว รายการและตัวที่เลือกเก็บใน localStorage ของเบราว์เซอร์เท่านั้น
+- ใช้ [TradingView official widgets](https://www.tradingview.com/widget/) แบบฟรี พร้อม branding, ticker tape และ symbol overview. โหลดเมื่อเลื่อนเข้าหาส่วนหุ้น ไม่มี API key หรือการเก็บราคาหุ้นดิบใน repo.
+- [ข้อมูลหุ้นสหรัฐฯ ใน widget](https://www.tradingview.com/widget-docs/markets/north-america/) มาจาก Cboe One แบบ delayed; กราฟย้อนหลังขึ้นกับผู้ให้บริการและประวัติตั้งแต่เข้าตลาด ไม่ใช่ข้อมูลจากกราฟน้ำมันรายเดือน.
+- CI ทดสอบการเพิ่ม/ลบ เลือกหุ้น ขีดจำกัด 15 ธีม ภาษา และ config ของ widget แบบ offline โดยไม่สร้างราคาจำลองในเว็บจริง.

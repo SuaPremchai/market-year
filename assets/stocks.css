@@ -1,0 +1,36 @@
+.stocks { background:var(--paper); border-radius:var(--radius); padding:var(--pad); margin:20px 0; scroll-margin-top:12px; min-width:0 }
+.stocks-heading,.stock-chart-heading { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.stocks-heading h2 { display:inline-block; margin-left:7px; font-weight:700; vertical-align:middle }
+.stocks-heading p,.stocks-count,#stock-notice,#stock-status { color:var(--muted); font-size:.85rem }
+.stocks-heading p { margin-top:5px }
+.stocks-count { flex:none; font-weight:600 }
+.stock-form { display:flex; align-items:end; gap:8px; margin-top:16px; flex-wrap:wrap }
+.stock-form label { display:grid; gap:3px; min-width:0; font-size:.82rem; color:var(--secondary); font-weight:550 }
+.stock-form label:nth-child(2) { flex:1; max-width:240px }
+.stock-form input,.stock-form select { width:100%; min-width:0; height:44px; border:1px solid var(--edge); border-radius:10px; padding:0 10px; background:var(--paper); color:var(--ink) }
+.stock-form button { border-radius:10px; flex:none; white-space:nowrap }
+#stock-status:not(:empty) { margin-top:8px }
+.stock-list { display:flex; flex-wrap:wrap; gap:8px; padding:0; margin:14px 0; list-style:none }
+.stock-list li { display:flex; min-width:0; align-items:center; border:1px solid var(--rule); border-radius:10px; overflow:hidden; background:var(--page) }
+.stock-list li:has([aria-pressed=true]) { border-color:var(--accent); background:var(--tint) }
+.stock-list button { min-height:44px; padding:0 11px; font-size:.9rem; font-weight:650 }
+.stock-list button[aria-pressed=true] { color:var(--accent) }
+.stock-list .stock-star { border-left:1px solid var(--rule); color:var(--contrast); font-size:1.2rem; min-width:44px }
+.stock-list button:focus-visible { outline-offset:-3px }
+.stock-tickers { width:100%; overflow:hidden; border:1px solid var(--rule); border-radius:10px; min-height:56px; margin-bottom:14px }
+.stock-chart-heading { padding:11px 0; border-top:1px solid var(--rule) }
+.stock-chart-heading a { display:flex; align-items:center; gap:6px; min-height:44px; font-size:.85rem }
+.stock-chart { width:100%; height:420px; border:1px solid var(--rule); border-radius:10px; overflow:hidden }
+.stock-chart .tradingview-widget-container { width:100%; height:100%; display:flex; flex-direction:column }
+.stock-chart .tradingview-widget-container__widget { flex:1; min-height:0 }
+.tradingview-widget-copyright { font-size:.75rem; padding:3px 8px; text-align:center; color:var(--muted) }
+#stock-notice,#stock-empty { margin-top:12px; line-height:1.5 }
+@media(max-width:540px) {
+  .stocks { margin-top:10px; margin-bottom:16px }
+  .stocks-heading { align-items:start }
+  .stocks-heading h2 { font-size:1.25rem }
+  .stock-form label:nth-child(2) { max-width:none; flex:1; min-width:90px }
+  .stock-form .primary { padding:0 10px }
+  .stock-chart { height:360px }
+}
+@media(max-width:370px) { .stock-form button { flex-basis:100% } }

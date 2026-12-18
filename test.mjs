@@ -76,3 +76,14 @@ for(const change of [
 }
 await assert.rejects(()=>fetchOR('/unavailable',async()=>({ok:false})));
 console.log('PASS: automatic OR data validation and unavailable-price fallback');
+
+const {LIMIT,DEFAULTS,normalizeSymbol,restore,validSymbol}=await import('./assets/stocks.mjs');
+assert.equal(LIMIT,15);
+assert.deepEqual(restore(null),{symbols:DEFAULTS,active:DEFAULTS[0]});
+assert.equal(normalizeSymbol('NASDAQ',' aapl '),'NASDAQ:AAPL');
+assert.equal(normalizeSymbol('NYSE','brk.b'),'NYSE:BRK.B');
+for(const v of ['NYSE:<img>','NASDAQ:','NASDAQ:A A','OTHER:MU','NASDAQ:MU?x=1','NASDAQ:MU/ANT','NASDAQ:123','NASDAQ:ABCDEFGHIJKLM'])assert.equal(validSymbol(v),false);
+assert.deepEqual(restore(JSON.stringify({symbols:['NASDAQ:MU','NASDAQ:MU','invalid','NYSE:KO'],active:'invalid'})),{symbols:['NASDAQ:MU','NYSE:KO'],active:'NASDAQ:MU'});
+assert.deepEqual(restore('{"symbols":[],"active":null}'),{symbols:[],active:null});
+assert.equal(restore(JSON.stringify({symbols:Array.from({length:20},(_,i)=>'NASDAQ:A'+i)})).symbols.length,15);
+console.log('PASS: watchlist defaults, limits, normalization, deduplication and saved state');
