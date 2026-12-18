@@ -22,6 +22,7 @@ for(const width of [390,1280]){
   };
   await until(()=>find('#official-retry')?.hidden===false);
   await until(()=>find('#fuel-live-status')?.textContent.includes('ตรวจ OR ไม่สำเร็จ'));
+  await until(()=>find('#gold-live-status')?.textContent.includes('ตรวจราคาทองไม่สำเร็จ'));
   check(find('main > section')?.id==='daily','daily snapshot must be first');
   check([...frame.contentDocument.querySelectorAll('.daily-quotes .quote')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
   check(find('#gold-previous-date').textContent.includes('16 ธ.ค. 2569') && find('#fuel-previous-date').textContent.includes('17 ธ.ค. 2569'),'independent prior dates');
@@ -29,7 +30,7 @@ for(const width of [390,1280]){
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   for(const asset of ['gold','fuel']){
     const period=find('#'+asset+'-period');
-    const isToday=asset==='gold' && find('#snapshot-'+asset+'-date').dateTime.slice(0,10)===today;
+    const isToday=false;
     check(period.dataset.today===String(isToday) && period.textContent===(isToday?'วันนี้':'รายวัน'),'Thai independent daily period');
   }
   check(find('#monthly-period').textContent==='รายเดือน','monthly section marker');
@@ -203,6 +204,23 @@ for(const width of [390,1280]) {
   check(find('#fuel-live-status').textContent.includes('Automatically updated'),'OR status translates');
   frame.remove();
 }
+for(const width of [390,1280]){
+  localStorage.setItem('market-year-language','th');
+  const frame=document.createElement('iframe');frame.width=width;frame.height=920;frame.src='/index.html?gold-live=1';document.body.append(frame);
+  const find=s=>frame.contentDocument?.querySelector(s);
+  await until(()=>find('#gold-live-status')?.textContent.includes('อัปเดตอัตโนมัติ'));
+  await until(()=>find('#snapshot-buy').nextElementSibling.dataset.previous==='59000');
+  check(find('#snapshot-buy').nextElementSibling.querySelector('.quote').textContent==='59,300'&&find('#snapshot-sell').nextElementSibling.querySelector('.quote').textContent==='59,500','live gold quotes');
+  check(find('#snapshot-buy').nextElementSibling.querySelector('small').textContent.includes('+300'),'verified daily prior buy');
+  check(find('#snapshot-sell').nextElementSibling.querySelector('small').textContent.includes('+300'),'verified daily prior sell');
+  check(find('#snapshot-gold-time').dataset.issue==='8'&&find('#gold-period').dataset.today==='true','live gold time and round');
+  check(find('#snapshot-diesel').nextElementSibling.querySelector('.quote').textContent==='38.64','gold update leaves oil unchanged');
+  find('#open-calculator').click();find('#calc-gold').click();find('#presets button').click();
+  check(find('#result').textContent.includes('14,825.00')&&find('#result').textContent.includes('14,875.00'),'calculator reads current gold');
+  find('#close-calc').click(); find('#en').click();
+  check(find('#gold-live-status').textContent.includes('Automatically updated')&&find('#snapshot-gold-source').textContent==='GoldPrice88','English and attribution');
+  frame.remove();
+}
 document.querySelector('#result').textContent='PASS_BROWSER_390_1280';
 })().catch(e=>document.querySelector('#result').textContent='FAIL_BROWSER '+e.message);
 </script>`;
@@ -211,6 +229,17 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
   if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
+  if(path==='/mock-gold-current'||path==='/mock-gold-daily'){
+    const daily=path.endsWith('daily');
+    if(!daily&&url.searchParams.get('ok')!=='1'){res.writeHead(503);res.end();return;}
+    const bangkok=new Date(Date.now()+7*3600000-60000);
+    const date=daily?url.searchParams.get('date'):bangkok.toISOString().slice(0,10);
+    const time=daily?'16:00':bangkok.toISOString().slice(11,16);
+    const buy=daily?59000:59300,sell=daily?59200:59500,round=8;
+    const stamp=date+'T'+time+':00+07:00',canonical='https://goldprice88.com/gold-'+date,source='https://classic.goldtraders.or.th/UpdatePriceList.aspx';
+    const body={status:'ok',source:{url:source},date_iso:date,updated_at:stamp,time,round,bar:{buy,sell},stats:{close:sell,updates:round,previous_close:59200},canonical_url:canonical,retrieval:{state:daily?'verified_daily_record':'current_verified_announcement',matches_requested_date:daily,facts:{gold_purity_percent:96.5,unit:'THB per one baht-weight',gold_bar_buy:buy,gold_bar_sell:sell},citation:{source_date_iso:date,source_time_bangkok:time,announcement_round:round,snapshot_id:date+'-r'+round,source_url:source,canonical_daily_record:canonical}}};
+    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(body));return;
+  }
   if(path.startsWith('/mock-widget-')){res.writeHead(200,{'Content-Type':'text/javascript'});res.end('');return;}
   if(path==='/mock-or'){res.end('OR board test stand-in');return;}
   if(path==='/mock-or-current'){
@@ -222,11 +251,11 @@ const server=createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':'application/json'});
     res.end(JSON.stringify({schema:1,source:'https://orapiweb.pttor.com/oilservice/OilPrice.asmx',unit:'THB/L',scope:'Bangkok',checkedAt,effectiveAt,prices:{diesel:39,g95:38.19,g91:37.82,e20:29.60},previousDate:prior,previous:{effectiveAt,prices:{diesel:38.64,g95:38.19,g91:37.82,e20:29.60}}}));return;
   }
-  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|stocks\.css|stocks\.mjs|official-fuel\.mjs|or-fuel-live\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|stocks\.css|stocks\.mjs|official-fuel\.mjs|gold-live\.mjs|or-fuel-live\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path.endsWith('.json') && fail){fail=false;res.writeHead(503);res.end();return;}
   if(url.searchParams.has('fail'))fail=true;
   try{
-    const body=path==='/assets/stocks.mjs'?(await readFile('.'+path,'utf8')).replace('https://s3.tradingview.com/external-embedding/embed-widget-','/mock-widget-'):path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or').replace('https://raw.githubusercontent.com/SuaPremchai/market-year/market-data/data/or-fuel-current.json','/mock-or-current?ok='+(url.searchParams.has('or-live')?'1':'0')):await readFile('.'+path);
+    const body=path==='/assets/stocks.mjs'?(await readFile('.'+path,'utf8')).replace('https://s3.tradingview.com/external-embedding/embed-widget-','/mock-widget-'):path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or') .replace('https://goldprice88.com/api/v1/gold/current','/mock-gold-current?ok='+(url.searchParams.has('gold-live')?'1':'0')).replace('https://goldprice88.com/api/v1/gold/daily','/mock-gold-daily').replace('https://raw.githubusercontent.com/SuaPremchai/market-year/market-data/data/or-fuel-current.json','/mock-or-current?ok='+(url.searchParams.has('or-live')?'1':'0')):await readFile('.'+path);
     const types={woff2:'font/woff2',svg:'image/svg+xml',css:'text/css',mjs:'text/javascript',json:'application/json',html:'text/html'};
     const contentType=types[path.split('.').at(-1)];
     res.writeHead(200,{'Content-Type':contentType+'; charset=utf-8'});res.end(body);

@@ -2,6 +2,7 @@ import {plot, selectMonth, sparkline, valueAt, monthlyChange, csv} from './histo
 import {setupCalculator, rate} from './calculator.mjs?v=or-live';
 
 import {fetchOR} from './or-fuel-live.mjs?v=1';
+import {fetchGold,priorGoldDate} from './gold-live.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const source = 'https://catalog.eppo.go.th/dataset/33ee54ae-0967-46a5-945d-40cdb12cda4f/resource/079c3c22-d46d-4c05-965f-17d44b922e53';
@@ -93,7 +94,8 @@ export function mountOfficialFuel() {
   const year = $('official-year'), product = $('official-product'), status = $('official-status');
   const frame = document.querySelector('.source iframe'), compare = $('compare');
   const cursor = $('cursor'), chart = $('official-chart');
-  let data, preview, error = false, lang = 'th', fuelState='loading';
+  let data, preview, error = false, lang = 'th', fuelState='loading', goldState='loading', goldProvider=false;
+  let goldPending=false, goldLastCheck=0, goldBaseline=null;
   try { if (localStorage.getItem('market-year-language') === 'en') lang = 'en'; } catch {}
   const t = (th,en) => lang === 'en' ? en : th;
   const unit = () => t('บาท/ลิตร','THB/L');
@@ -170,6 +172,7 @@ export function mountOfficialFuel() {
       tag.dataset.today = String(today);
     }
     showFuelStatus();
+    showGoldStatus();
     if (lifetimes.length) periodTimer = setTimeout(labelDailyPeriod, Math.min(...lifetimes));
   }
   function showFuelStatus() {
@@ -183,6 +186,54 @@ export function mountOfficialFuel() {
       tag.dataset.today='false';
       tag.textContent=t('รายวัน','Daily');
     }
+  }
+  function showGoldStatus(){
+    const today=isSnapshotToday($('snapshot-gold-date').dateTime);
+    $('gold-live-status').textContent=goldState==='loaded'
+      ? (today?t('GoldPrice88 · อัปเดตอัตโนมัติ','GoldPrice88 · Automatically updated'):t('GoldPrice88 · รอประกาศวันนี้','GoldPrice88 · Awaiting today’s announcement'))
+      :goldState==='loading'?t('ข้อมูลสำรอง · กำลังตรวจราคาทอง','Saved price · Checking gold')
+      :t('ข้อมูลสำรอง · ตรวจราคาทองไม่สำเร็จ','Saved price · Gold update unavailable');
+    if(goldState!=='loaded'){
+      $('gold-period').dataset.today='false';$('gold-period').textContent=t('รายวัน','Daily');
+    }
+  }
+  function applyGoldBaseline(prior){
+    const card=document.querySelector('.gold');
+    card.dataset.previousDate=prior?.date??'';
+    for(const id of ['buy','sell']){
+      const cell=$('snapshot-'+id).nextElementSibling;
+      if(prior)cell.dataset.previous=String(prior[id]);else delete cell.dataset.previous;
+    }
+    showDailyChanges();
+  }
+  async function loadGold(){
+    if(goldPending||Date.now()-goldLastCheck<300000)return;
+    goldPending=true;goldLastCheck=Date.now();
+    const card=document.querySelector('.gold');
+    try{
+      const reading=await fetchGold(card.dataset.liveUrl);
+      if(Date.parse(reading.stamp)<Date.parse($('snapshot-gold-time').dateTime)||
+        (reading.date===$('snapshot-gold-time').dateTime.slice(0,10)&&reading.round<Number($('snapshot-gold-time').dataset.issue)))
+        throw new Error('Older gold snapshot');
+      $('snapshot-gold-date').dateTime=reading.stamp;
+      $('snapshot-gold-time').dateTime=reading.stamp;
+      $('snapshot-gold-time').dataset.issue=String(reading.round);
+      for(const id of ['buy','sell'])$('snapshot-'+id).nextElementSibling.querySelector('.quote').textContent=reading[id].toLocaleString('en-US');
+      $('snapshot-gold-source').closest('a').href=reading.canonical;
+      goldProvider=true;goldState='loaded';
+      const priorDate=priorGoldDate(reading.date);
+      if(goldBaseline?.date!==priorDate||goldBaseline.sell!==reading.previousClose)goldBaseline=null;
+      applyGoldBaseline(goldBaseline);
+      translateSnapshot();refreshCalculator();
+      if(!goldBaseline){
+        try{
+          const prior=await fetchGold(card.dataset.dailyUrl+'?date='+priorDate,priorDate);
+          if(prior.sell===reading.previousClose){goldBaseline=prior;applyGoldBaseline(prior);}
+        }catch{/* A missing comparison must not invent a price. */}
+      }
+    }catch{
+      goldState='unavailable';translateSnapshot();refreshCalculator();
+    }finally{goldPending=false;}
   }
   async function loadOR() {
     const card=document.querySelector('.fuel');
@@ -210,7 +261,7 @@ export function mountOfficialFuel() {
   }
   window.addEventListener('pageshow', labelDailyPeriod);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) labelDailyPeriod();
+    if (!document.hidden) {labelDailyPeriod();loadGold();}
   });
 
   function translateSnapshot() {
@@ -224,6 +275,7 @@ export function mountOfficialFuel() {
       const id = 'snapshot-'+asset+'-date';
       $(id).textContent = date(id) + ' · ' + time(id);
     }
+    $('snapshot-gold-source').textContent=goldProvider?'GoldPrice88':t('สมาคมค้าทองคำ','Gold Traders Association');
     const number = $('snapshot-gold-time').dataset.issue;
     $('snapshot-gold-time').textContent = t('ประกาศครั้งที่ '+number+' เวลา ','Issue '+number+' · ') + time('snapshot-gold-time');
     $('snapshot-fuel-time').textContent = t('มีผลตั้งแต่ ','Effective ') + date('snapshot-fuel-time') + t(' เวลา ',' at ') + time('snapshot-fuel-time');
@@ -398,6 +450,8 @@ export function mountOfficialFuel() {
   translate();
   load();
   loadOR();
+  loadGold();
+  setInterval(()=>{if(!document.hidden)loadGold();},300000);
 }
 
 if (typeof document !== 'undefined') mountOfficialFuel();
