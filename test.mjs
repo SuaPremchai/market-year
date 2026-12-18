@@ -120,3 +120,18 @@ for(const change of [x=>x.status='error',x=>x.bar.buy=0,x=>x.bar.sell='59500',x=
 }
 assert.throws(()=>validateGold(goldFixture,goldNow,'2026-12-17'));
 console.log('PASS: live gold quote timestamp, price, source, provenance and wrong-date rejection');
+
+const manifest=JSON.parse(readFileSync('manifest.webmanifest','utf8'));
+assert.equal(manifest.name,'Market'); assert.equal(manifest.short_name,'Market');
+assert.equal(manifest.display,'standalone'); assert.equal(manifest.scope,'./'); assert.equal(manifest.start_url,'./');
+assert.match(html,/<meta name="apple-mobile-web-app-title" content="Market">/);
+assert.match(html,/<link rel="apple-touch-icon" sizes="180x180" href="\.\/assets\/market-icon-180\.png">/);
+assert.match(html,/<link rel="manifest" href="\.\/manifest\.webmanifest">/);
+for(const size of [180,192,512]){
+  const png=readFileSync('assets/market-icon-'+size+'.png');
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),size);
+  assert.equal(png.readUInt32BE(20),size);
+}
+for(const icon of manifest.icons)assert.equal(readFileSync(icon.src).readUInt32BE(16),Number(icon.sizes.split('x')[0]));
+console.log('PASS: Market Home Screen manifest, Apple title and valid PNG sizes');

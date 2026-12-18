@@ -149,6 +149,15 @@ for(const width of [390,1280]){
   check(stockOrder()==='NASDAQ:MU|NASDAQ:ANT','touch or pointer drag reorder');
   check(find('#stock-chart-title').textContent==='NASDAQ:MU','drag preserves chart');
   check(JSON.parse(localStorage.getItem('market-year-stock-watchlist-v1')).symbols.join('|')===stockOrder(),'drag order saved');
+  find('#stock-restore-summary').click();
+  input('#stock-restore-url',frame.contentWindow.location.origin+'/index.html?wl=NYSE%3AKO%2CNASDAQ%3AMU&sel=NYSE%3AKO');
+  find('#stock-restore-button').click();
+  check(stockOrder()==='NYSE:KO|NASDAQ:MU'&&find('#stock-chart-title').textContent==='NYSE:KO','restore link inside standalone web app');
+  find('#stock-restore-summary').click();
+  input('#stock-restore-url',frame.contentWindow.location.origin+'/index.html?wl=NASDAQ%3AMU%2CNASDAQ%3AANT&sel=NASDAQ%3AMU');
+  find('#stock-restore-button').click();
+  check(stockOrder()==='NASDAQ:MU|NASDAQ:ANT','restore defaults for other regression cases');
+
   check(new URL(frame.contentWindow.location.href).searchParams.get('wl')==='NASDAQ:MU,NASDAQ:ANT','drag order in backup URL');
 
   find('[data-stock="NASDAQ:ANT"]').click();

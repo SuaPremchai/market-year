@@ -60,3 +60,11 @@
 #stock-backup-note { font-size:.75rem; color:var(--muted); margin:0 0 4px }
 #stock-backup-field { display:grid; gap:4px; color:var(--muted); font-size:.8rem; margin:8px 0 }
 #stock-backup-url { width:100%; min-height:44px; border:1px solid var(--edge); border-radius:8px; padding:0 8px; background:var(--paper); color:var(--ink) }
+
+
+.stock-restore { margin:4px 0 10px; font-size:.8rem; color:var(--accent) }
+.stock-restore summary { min-height:44px; display:list-item; line-height:44px; width:max-content; cursor:pointer }
+.stock-restore form { display:grid; gap:6px; color:var(--secondary) }
+.stock-restore form>div { display:flex; gap:6px; flex-wrap:wrap }
+.stock-restore input { height:44px; min-width:160px; flex:1; border-radius:8px; border:1px solid var(--edge); background:var(--paper); color:var(--ink); padding:0 9px }
+.stock-restore button { min-height:44px; border-radius:8px; flex:none; padding:0 12px }
