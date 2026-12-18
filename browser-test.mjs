@@ -158,7 +158,7 @@ for(const width of [390,1280]){
   find('#stock-restore-button').click();
   check(stockOrder()==='NASDAQ:MU|NASDAQ:ANT','restore defaults for other regression cases');
 
-  check(new URL(frame.contentWindow.location.href).searchParams.get('wl')==='NASDAQ:MU,NASDAQ:ANT','drag order in backup URL');
+  check(!new URL(frame.contentWindow.location.href).searchParams.has('wl'),'ordinary saves do not leave a stale backup in the tab URL');
 
   find('[data-stock="NASDAQ:ANT"]').click();
   check(find('#stock-chart-title').textContent==='NASDAQ:ANT','select ANT chart');
@@ -207,11 +207,18 @@ for(const width of [390,1280]){
 for(const width of [390,1280]) {
   localStorage.setItem('market-year-language','th');
   const frame=document.createElement('iframe'); frame.width=width; frame.height=920;
+  localStorage.setItem('market-year-stock-watchlist-v1',JSON.stringify({symbols:['NASDAQ:AAPL','NASDAQ:MU'],active:'NASDAQ:AAPL'}));
   frame.src='/index.html?or-live=1&wl=NYSE%3AKO%2CNASDAQ%3AMU&sel=NYSE%3AKO'; document.body.append(frame);
   const find=s=>frame.contentDocument?.querySelector(s);
   await until(()=>find('#fuel-live-status')?.textContent.includes('อัปเดตอัตโนมัติ')).catch(e=>{throw Error(e.message+' '+find('#fuel-live-status')?.textContent);});
+  await until(()=>find('[data-stock-item]'));
+  const prior=JSON.parse(localStorage.getItem('market-year-stock-watchlist-v1'));
+  check(prior.symbols.length>0 && find('#stock-restore').open,'older tab or backup prompts before replacing newer saved list');
+  check([...frame.contentDocument.querySelectorAll('[data-stock-item]')].map(x=>x.dataset.stockItem).join('|')===prior.symbols.join('|'),'older URL cannot replace stars');
+  check(find('#stock-restore-url').value.includes('wl=')&&!new URL(frame.contentWindow.location.href).searchParams.has('wl'),'stale URL removed, explicit backup remains available');
+  find('#stock-restore-button').click();
   await until(()=>find('[data-stock-item="NYSE:KO"]'));
-  check([...frame.contentDocument.querySelectorAll('[data-stock-item]')].map(x=>x.dataset.stockItem).join('|')==='NYSE:KO|NASDAQ:MU' && find('#stock-chart-title').textContent==='NYSE:KO','backup link restores order and selection independently of old storage');
+  check([...frame.contentDocument.querySelectorAll('[data-stock-item]')].map(x=>x.dataset.stockItem).join('|')==='NYSE:KO|NASDAQ:MU' && find('#stock-chart-title').textContent==='NYSE:KO','explicit restore replaces order and selection');
   check(find('#snapshot-diesel').nextElementSibling.querySelector('.quote').textContent==='39.00','automatic OR price shown');
   check(find('#snapshot-diesel').nextElementSibling.querySelector('small').textContent.includes('+0.36'),'automatic prior-day comparison');
   check(find('#snapshot-gold-date').dateTime==='2026-12-17T09:30:00+07:00' && find('#snapshot-buy').nextElementSibling.querySelector('.quote').textContent==='58,950','OR update leaves gold untouched');
