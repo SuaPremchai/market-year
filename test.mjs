@@ -108,3 +108,15 @@ for(const value of ['NYSE:KO,NYSE:KO','NASDAQ:<script>','NASDAQ:','bad'])assert.
 assert.equal(watchlistFromURL('https://example.org/?wl='+encodeURIComponent(Array.from({length:16},(_,i)=>'NASDAQ:A'+i).join(','))),null);
 assert.deepEqual(watchlistFromURL('https://example.org/?wl=NASDAQ%3AMU&sel=NYSE%3AKO'),{symbols:['NASDAQ:MU'],active:'NASDAQ:MU'});
 console.log('PASS: portable watchlist link round-trip, empty list and malformed input');
+
+const {validateGold,priorGoldDate}=await import('./assets/gold-live.mjs');
+const date='2026-12-18', time='09:51', round=8, canonical='https://goldprice88.com/gold-2026-12-18', sourceURL='https://classic.goldtraders.or.th/UpdatePriceList.aspx';
+const goldFixture={status:'ok',source:{url:sourceURL},date_iso:date,updated_at:date+'T'+time+':00+07:00',time,round,bar:{buy:59300,sell:59500},stats:{close:59500,updates:round,previous_close:59400},canonical_url:canonical,retrieval:{state:'current_verified_announcement',facts:{gold_purity_percent:96.5,unit:'THB per one baht-weight',gold_bar_buy:59300,gold_bar_sell:59500},citation:{source_date_iso:date,source_time_bangkok:time,announcement_round:round,snapshot_id:date+'-r'+round,source_url:sourceURL,canonical_daily_record:canonical}}};
+const goldNow=new Date('2026-12-18T03:00:00Z');
+assert.equal(priorGoldDate('2027-01-01'),'2026-12-31');
+assert.equal(validateGold(goldFixture,goldNow).sell,59500);
+for(const change of [x=>x.status='error',x=>x.bar.buy=0,x=>x.bar.sell='59500',x=>x.retrieval.facts.gold_purity_percent=99.99,x=>x.updated_at='2026-12-19T09:51:00+07:00',x=>x.round=9,x=>x.canonical_url='https://evil.example/',x=>x.retrieval.citation.source_date_iso='2026-12-17']){
+ const bad=structuredClone(goldFixture);change(bad);assert.throws(()=>validateGold(bad,goldNow));
+}
+assert.throws(()=>validateGold(goldFixture,goldNow,'2026-12-17'));
+console.log('PASS: live gold quote timestamp, price, source, provenance and wrong-date rejection');

@@ -448,4 +448,4 @@ dialog label,#fuel-picker span { font-size:.9rem; font-weight:550 }
   .daily article .snapshot-date { margin-top:3px; }
 }
 
-#fuel-live-status { color:var(--muted); font-size:.75rem; line-height:1.35; }
+#fuel-live-status,#gold-live-status { color:var(--muted); font-size:.75rem; line-height:1.35; }

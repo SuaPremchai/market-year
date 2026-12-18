@@ -13,11 +13,11 @@
         (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch {}
   </script>
-  <link rel="stylesheet" href="./assets/board.css?v=or-live">
+  <link rel="stylesheet" href="./assets/board.css?v=gold-live">
   <link rel="stylesheet" href="./assets/motion.css">
   <link rel="stylesheet" href="./assets/stocks.css?v=watchlist-sort-backup">
   <script type="module" src="./assets/stocks.mjs?v=watchlist-sort-backup"></script>
-  <script type="module" src="./assets/official-fuel.mjs?v=or-live"></script>
+  <script type="module" src="./assets/official-fuel.mjs?v=gold-live"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -53,7 +53,7 @@
         <span class="period-tag period-tag--monthly" id="daily-period">รายวัน</span>
       </div>
       <div class="daily-grid">
-        <article class="gold" data-previous-date="2026-12-16" aria-labelledby="snapshot-gold">
+        <article class="gold" data-live-url="https://goldprice88.com/api/v1/gold/current" data-daily-url="https://goldprice88.com/api/v1/gold/daily" data-previous-date="2026-12-16" aria-labelledby="snapshot-gold">
           <div class="asset-title">
             <img class="art" src="./assets/gold.svg?v=motion" alt="">
             <div>
@@ -62,6 +62,7 @@
               <div class="snapshot-date">
                 <p><span class="period-tag period-tag--daily" id="gold-period">รายวัน</span><time id="snapshot-gold-date" datetime="2026-12-17T09:30:00+07:00">17 ธ.ค. 2569 · 09:30 น.</time></p>
                 <p class="previous-date" id="gold-previous-date">เทียบ 16 ธ.ค. 2569</p>
+                <p id="gold-live-status" role="status" aria-live="polite">ข้อมูลสำรอง · กำลังตรวจราคาทอง</p>
               </div>
             </div>
           </div>

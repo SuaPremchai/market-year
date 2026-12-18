@@ -54,3 +54,7 @@ No bulk historical OR archive is replicated here; the publisher's historical pag
 - ลากปุ่มหกจุดเพื่อเรียงลำดับหุ้นบนจอสัมผัส/เมาส์ หรือใช้ลูกศรและ Home/End เมื่อโฟกัสปุ่มจัดลำดับ ลำดับถูกบันทึกในเครื่องและ ticker tape เรียงตามรายการใหม่โดยไม่เปลี่ยนหุ้นที่กำลังเปิดกราฟ.
 
 - Watchlist ใช้ localStorage และลิงก์ที่เข้ารหัสรายชื่อหุ้น/ลำดับ/ตัวที่เลือกเท่านั้น (ไม่มีราคา ข้อมูลเข้าสู่ระบบ หรือข้อมูลบัญชี). ปุ่มคัดลอกลิงก์รายการสำหรับบุ๊กมาร์กหรือคืนค่าบนเครื่องอื่น; หาก iOS เปิดใน webview ใหม่ที่ล้างข้อมูล ให้เปิดลิงก์สำรองที่บันทึกไว้. ไม่มีระบบ sync ข้ามเครื่องอัตโนมัติ.
+
+
+### Live gold bars (GoldPrice88)
+Browser displays the newest published Thai 96.5% bar quote from the documented public [current JSON](https://goldprice88.com/api/v1/gold/current) with attribution to GoldPrice88 and canonical daily record; prior calendar-day close only from matching [daily JSON](https://goldprice88.com/api/v1/gold/daily?date=2026-12-17). The [data catalog](https://goldprice88.com/ข้อมูลราคาทอง) describes public reference data and attribution. The app does not scrape GTA, store the provider dataset in Git, or mirror a history feed. No signup/API key. Confirmed current #8 on 18 Dec matched GTA official. Fetch on open and every five minutes while visible; missing or old quotes explicitly dated, no guessed comparisons. If either API fails, retain dated saved snapshot or omit prior comparison as appropriate. Oil and stock updates are independent.
