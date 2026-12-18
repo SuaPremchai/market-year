@@ -13,9 +13,9 @@
         (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch {}
   </script>
-  <link rel="stylesheet" href="./assets/board.css?v=split-daily">
+  <link rel="stylesheet" href="./assets/board.css?v=or-live">
   <link rel="stylesheet" href="./assets/motion.css">
-  <script type="module" src="./assets/official-fuel.mjs?v=split-daily"></script>
+  <script type="module" src="./assets/official-fuel.mjs?v=or-live"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -72,7 +72,7 @@
             <a href="https://sideb.goldtraders.or.th/UpdatePriceList.aspx"><span id="snapshot-gold-source">สมาคมค้าทองคำ</span><svg aria-hidden="true"><use href="#out"/></svg></a>
           </p>
         </article>
-        <article class="fuel" data-previous-date="2026-12-17" aria-labelledby="snapshot-fuel">
+        <article class="fuel" data-live-url="https://raw.githubusercontent.com/SuaPremchai/market-year/market-data/data/or-fuel-current.json" data-previous-date="2026-12-17" aria-labelledby="snapshot-fuel">
           <div class="asset-title">
             <img class="art" src="./assets/pump.svg?v=motion" alt="">
             <div>
@@ -81,6 +81,7 @@
               <div class="snapshot-date">
                 <p><span class="period-tag period-tag--daily" id="fuel-period">รายวัน</span><time id="snapshot-fuel-date" datetime="2026-12-18T08:14:00+07:00">18 ธ.ค. 2569 · 08:14 น.</time></p>
                 <p class="previous-date" id="fuel-previous-date">เทียบ 17 ธ.ค. 2569</p>
+                <p id="fuel-live-status" role="status" aria-live="polite">ข้อมูลสำรอง · ตรวจสอบรอบอัตโนมัติ</p>
               </div>
             </div>
           </div>

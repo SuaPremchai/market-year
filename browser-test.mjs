@@ -20,6 +20,7 @@ for(const width of [390,1280]){
     field.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
   };
   await until(()=>find('#official-retry')?.hidden===false);
+  await until(()=>find('#fuel-live-status')?.textContent.includes('ตรวจ OR ไม่สำเร็จ'));
   check(find('main > section')?.id==='daily','daily snapshot must be first');
   check([...frame.contentDocument.querySelectorAll('.daily-quotes .quote')].map(el=>el.textContent).join('|')==='58,950|59,150|38.64|38.19|37.82|29.60','verified daily data on initial view');
   check(find('#gold-previous-date').textContent.includes('16 ธ.ค. 2569') && find('#fuel-previous-date').textContent.includes('17 ธ.ค. 2569'),'independent prior dates');
@@ -27,7 +28,7 @@ for(const width of [390,1280]){
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   for(const asset of ['gold','fuel']){
     const period=find('#'+asset+'-period');
-    const isToday=find('#snapshot-'+asset+'-date').dateTime.slice(0,10)===today;
+    const isToday=asset==='gold' && find('#snapshot-'+asset+'-date').dateTime.slice(0,10)===today;
     check(period.dataset.today===String(isToday) && period.textContent===(isToday?'วันนี้':'รายวัน'),'Thai independent daily period');
   }
   check(find('#monthly-period').textContent==='รายเดือน','monthly section marker');
@@ -123,6 +124,24 @@ for(const width of [390,1280]){
   check(!/Simulated|ข้อมูลจำลอง/.test(frame.contentDocument.body.textContent),'production must not show demo');
   frame.remove();
 }
+for(const width of [390,1280]) {
+  localStorage.setItem('market-year-language','th');
+  const frame=document.createElement('iframe'); frame.width=width; frame.height=920;
+  frame.src='/index.html?or-live=1'; document.body.append(frame);
+  const find=s=>frame.contentDocument?.querySelector(s);
+  await until(()=>find('#fuel-live-status')?.textContent.includes('อัปเดตอัตโนมัติ')).catch(e=>{throw Error(e.message+' '+find('#fuel-live-status')?.textContent);});
+  check(find('#snapshot-diesel').nextElementSibling.querySelector('.quote').textContent==='39.00','automatic OR price shown');
+  check(find('#snapshot-diesel').nextElementSibling.querySelector('small').textContent.includes('+0.36'),'automatic prior-day comparison');
+  check(find('#snapshot-gold-date').dateTime==='2026-12-17T09:30:00+07:00' && find('#snapshot-buy').nextElementSibling.querySelector('.quote').textContent==='58,950','OR update leaves gold untouched');
+  check(find('#fuel-period').dataset.today==='true','automatic OR shows today only when checked today');
+  find('#open-calculator').click();
+  check(find('#result b').textContent.includes('1,560.00'),'calculator uses new OR price');
+  check(find('#calc-date').textContent===find('#snapshot-fuel-date').textContent,'calculator uses new OR time');
+  find('#close-calc').click();
+  find('#en').click();
+  check(find('#fuel-live-status').textContent.includes('Automatically updated'),'OR status translates');
+  frame.remove();
+}
 document.querySelector('#result').textContent='PASS_BROWSER_390_1280';
 })().catch(e=>document.querySelector('#result').textContent='FAIL_BROWSER '+e.message);
 </script>`;
@@ -132,11 +151,20 @@ const server=createServer(async(req,res)=>{
   const path=url.pathname;
   if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
   if(path==='/mock-or'){res.end('OR board test stand-in');return;}
-  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|official-fuel\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(path==='/mock-or-current'){
+    if(url.searchParams.get('ok')!=='1'){res.writeHead(503);res.end();return;}
+    const now=new Date(Date.now()-60000), local=new Date(now.getTime()+7*3600000);
+    const checkedAt=local.toISOString().slice(0,19)+'+07:00';
+    const prior=new Date(Date.parse(checkedAt.slice(0,10))-86400000).toISOString().slice(0,10);
+    const effectiveAt=prior+'T05:00:00+07:00';
+    res.writeHead(200,{'Content-Type':'application/json'});
+    res.end(JSON.stringify({schema:1,source:'https://orapiweb.pttor.com/oilservice/OilPrice.asmx',unit:'THB/L',scope:'Bangkok',checkedAt,effectiveAt,prices:{diesel:39,g95:38.19,g91:37.82,e20:29.60},previousDate:prior,previous:{effectiveAt,prices:{diesel:38.64,g95:38.19,g91:37.82,e20:29.60}}}));return;
+  }
+  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|official-fuel\.mjs|or-fuel-live\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path.endsWith('.json') && fail){fail=false;res.writeHead(503);res.end();return;}
   if(url.searchParams.has('fail'))fail=true;
   try{
-    const body=path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or'):await readFile('.'+path);
+    const body=path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or').replace('https://raw.githubusercontent.com/SuaPremchai/market-year/market-data/data/or-fuel-current.json','/mock-or-current?ok='+(url.searchParams.has('or-live')?'1':'0')):await readFile('.'+path);
     const types={woff2:'font/woff2',svg:'image/svg+xml',css:'text/css',mjs:'text/javascript',json:'application/json',html:'text/html'};
     const contentType=types[path.split('.').at(-1)];
     res.writeHead(200,{'Content-Type':contentType+'; charset=utf-8'});res.end(body);

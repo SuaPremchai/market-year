@@ -59,3 +59,20 @@ console.log('PASS: Today follows midnight in Bangkok, including stale snapshots'
 assert.equal(todayLabelLifetime(report,new Date('2026-12-17T16:59:59.999Z')),1);
 assert.equal(todayLabelLifetime(report,new Date('2026-12-17T17:00:00Z')),0);
 assert.equal(todayLabelLifetime(report,new Date('2026-12-16T17:00:00Z')),86400000);
+
+const {validateOR,fetchOR}=await import('./assets/or-fuel-live.mjs');
+const orNow=new Date('2026-12-18T00:00:00Z');
+const validOR={schema:1,source:'https://orapiweb.pttor.com/oilservice/OilPrice.asmx',unit:'THB/L',scope:'Bangkok',checkedAt:'2026-12-18T05:05:00+07:00',effectiveAt:'2026-12-12T05:00:00+07:00',prices:{diesel:38.64,g95:38.19,g91:37.82,e20:29.60},previousDate:'2026-12-17',previous:null};
+assert.equal(validateOR(validOR,orNow),validOR);
+for(const change of [
+  d=>d.prices.e20=0,d=>d.prices.g95=null,d=>delete d.prices.diesel,
+  d=>d.prices.g91='37.82',d=>d.source='https://example.com',
+  d=>d.checkedAt='2026-12-19T05:05:00+07:00',d=>d.effectiveAt='2026-12-18T06:00:00+07:00',
+  d=>d.checkedAt='2026-11-31T05:05:00+07:00',d=>d.previousDate='2026-12-16',
+  d=>d.previous={effectiveAt:'2026-12-18T00:00:00+07:00',prices:d.prices}
+]){
+  const bad=structuredClone(validOR);change(bad);
+  assert.throws(()=>validateOR(bad,orNow));
+}
+await assert.rejects(()=>fetchOR('/unavailable',async()=>({ok:false})));
+console.log('PASS: automatic OR data validation and unavailable-price fallback');

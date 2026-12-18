@@ -90,4 +90,5 @@ export function setupCalculator(t, grades, money) {
     calculate();
   };
   amount.oninput = picker.onchange = calculate;
+  return () => { if(dialog.open) render(); };
 }

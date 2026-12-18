@@ -1,5 +1,7 @@
 import {plot, selectMonth, sparkline, valueAt, monthlyChange, csv} from './history.mjs?v=motion';
-import {setupCalculator, rate} from './calculator.mjs?v=split-daily';
+import {setupCalculator, rate} from './calculator.mjs?v=or-live';
+
+import {fetchOR} from './or-fuel-live.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const source = 'https://catalog.eppo.go.th/dataset/33ee54ae-0967-46a5-945d-40cdb12cda4f/resource/079c3c22-d46d-4c05-965f-17d44b922e53';
@@ -91,7 +93,7 @@ export function mountOfficialFuel() {
   const year = $('official-year'), product = $('official-product'), status = $('official-status');
   const frame = document.querySelector('.source iframe'), compare = $('compare');
   const cursor = $('cursor'), chart = $('official-chart');
-  let data, preview, error = false, lang = 'th';
+  let data, preview, error = false, lang = 'th', fuelState='loading';
   try { if (localStorage.getItem('market-year-language') === 'en') lang = 'en'; } catch {}
   const t = (th,en) => lang === 'en' ? en : th;
   const unit = () => t('บาท/ลิตร','THB/L');
@@ -167,7 +169,44 @@ export function mountOfficialFuel() {
       tag.textContent = today ? t('วันนี้','Today') : t('รายวัน','Daily');
       tag.dataset.today = String(today);
     }
+    showFuelStatus();
     if (lifetimes.length) periodTimer = setTimeout(labelDailyPeriod, Math.min(...lifetimes));
+  }
+  function showFuelStatus() {
+    const today = isSnapshotToday($('snapshot-fuel-date').dateTime);
+    $('fuel-live-status').textContent = fuelState==='loaded'
+      ? (today ? t('OR · อัปเดตอัตโนมัติ','OR · Automatically updated') : t('OR · ยังไม่ได้อัปเดตวันนี้','OR · Not yet updated today'))
+      : fuelState==='loading' ? t('ข้อมูลสำรอง · กำลังตรวจ OR','Saved price · Checking OR')
+      : t('ข้อมูลสำรอง · ตรวจ OR ไม่สำเร็จ','Saved price · OR update unavailable');
+    if(fuelState!=='loaded') {
+      const tag=$('fuel-period');
+      tag.dataset.today='false';
+      tag.textContent=t('รายวัน','Daily');
+    }
+  }
+  async function loadOR() {
+    const card=document.querySelector('.fuel');
+    try {
+      const separator=card.dataset.liveUrl.includes('?')?'&':'?';
+      const reading=await fetchOR(card.dataset.liveUrl+separator+'v='+Math.floor(Date.now()/60000));
+      if(Date.parse(reading.checkedAt)<Date.parse($('snapshot-fuel-date').dateTime))
+        throw new Error('Older OR snapshot');
+      $('snapshot-fuel-date').dateTime=reading.checkedAt;
+      $('snapshot-fuel-time').dateTime=reading.effectiveAt;
+      card.dataset.previousDate=reading.previous?reading.previousDate:'';
+      for(const id of Object.keys(names)) {
+        const cell=$('snapshot-'+id).nextElementSibling;
+        cell.querySelector('.quote').textContent=money(reading.prices[id]);
+        if(reading.previous) cell.dataset.previous=String(reading.previous.prices[id]);
+        else delete cell.dataset.previous;
+      }
+      fuelState='loaded';
+    } catch {
+      fuelState='unavailable';
+    }
+    translateSnapshot();
+    showDailyChanges();
+    refreshCalculator();
   }
   window.addEventListener('pageshow', labelDailyPeriod);
   document.addEventListener('visibilitychange', () => {
@@ -355,9 +394,10 @@ export function mountOfficialFuel() {
     await load();
     (error ? $('official-retry') : product).focus();
   };
-  setupCalculator(t,names,money);
+  const refreshCalculator=setupCalculator(t,names,money);
   translate();
   load();
+  loadOR();
 }
 
 if (typeof document !== 'undefined') mountOfficialFuel();
