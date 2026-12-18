@@ -10,5 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/test-or.py
       - run: node test.mjs
       - run: node browser-test.mjs

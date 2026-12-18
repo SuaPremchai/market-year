@@ -1,0 +1,53 @@
+name: Refresh OR fuel prices
+on:
+  schedule:
+    - cron: '5,25 22 * * *' # 05:05 and 05:25 Bangkok; second is a retry only
+  push:
+    branches: [main]
+    paths: [scripts/refresh-or.py, .github/workflows/or-fuel.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: market-data-or
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'SuaPremchai/market-year' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: data-publish
+      - name: Retrieve and publish verified data only
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          target=data-publish/data/or-fuel-current.json
+          today=$(TZ=Asia/Bangkok date +%F)
+          if [ "$EVENT_NAME" = schedule ] && python3 - "$target" "$today" <<'PY'
+          import json, sys
+          try:
+              j=json.load(open(sys.argv[1]))
+              sys.exit(0 if j['checkedAt'][:10]==sys.argv[2] and j.get('previous') else 1)
+          except (OSError, ValueError, KeyError):
+              sys.exit(1)
+          PY
+          then
+            echo 'Already refreshed successfully today'
+            exit 0
+          fi
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          python3 scripts/refresh-or.py > "$tmp"
+          mkdir -p data-publish/data
+          cp "$tmp" "$target"
+          git -C data-publish add data/or-fuel-current.json
+          if git -C data-publish diff --cached --quiet; then exit 0; fi
+          test "$(git -C data-publish diff --cached --name-only)" = data/or-fuel-current.json
+          git -C data-publish -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh official OR fuel snapshot $today"
+          git -C data-publish push origin HEAD:refs/heads/market-data
