@@ -87,3 +87,24 @@ assert.deepEqual(restore(JSON.stringify({symbols:['NASDAQ:MU','NASDAQ:MU','inval
 assert.deepEqual(restore('{"symbols":[],"active":null}'),{symbols:[],active:null});
 assert.equal(restore(JSON.stringify({symbols:Array.from({length:20},(_,i)=>'NASDAQ:A'+i)})).symbols.length,15);
 console.log('PASS: watchlist defaults, limits, normalization, deduplication and saved state');
+
+const {moveStock}=await import('./assets/stocks.mjs');
+const list=['NASDAQ:MU','NASDAQ:ANT','NYSE:KO'];
+assert.deepEqual(moveStock(list,0,2),['NASDAQ:ANT','NYSE:KO','NASDAQ:MU']);
+assert.deepEqual(moveStock(list,2,0),['NYSE:KO','NASDAQ:MU','NASDAQ:ANT']);
+assert.deepEqual(list,['NASDAQ:MU','NASDAQ:ANT','NYSE:KO']);
+for(const [from,to] of [[-1,0],[0,3],[1,1],[1.5,0]])assert.equal(moveStock(list,from,to),list);
+console.log('PASS: watchlist ordering moves without changing membership');
+
+const {watchlistFromURL,watchlistURL}=await import('./assets/stocks.mjs');
+const base='https://example.org/market-year/?v=old#daily';
+assert.equal(watchlistFromURL(base),null);
+const share=watchlistURL(base,['NASDAQ:ANT','NYSE:KO'],'NYSE:KO',true);
+assert.deepEqual(watchlistFromURL(share),{symbols:['NASDAQ:ANT','NYSE:KO'],active:'NYSE:KO'});
+assert.equal(new URL(share).hash,'#stocks');
+assert.equal(new URL(share).searchParams.get('v'),'old');
+assert.deepEqual(watchlistFromURL(watchlistURL(base,[],null)),{symbols:[],active:null});
+for(const value of ['NYSE:KO,NYSE:KO','NASDAQ:<script>','NASDAQ:','bad'])assert.equal(watchlistFromURL('https://example.org/?wl='+encodeURIComponent(value)),null);
+assert.equal(watchlistFromURL('https://example.org/?wl='+encodeURIComponent(Array.from({length:16},(_,i)=>'NASDAQ:A'+i).join(','))),null);
+assert.deepEqual(watchlistFromURL('https://example.org/?wl=NASDAQ%3AMU&sel=NYSE%3AKO'),{symbols:['NASDAQ:MU'],active:'NASDAQ:MU'});
+console.log('PASS: portable watchlist link round-trip, empty list and malformed input');

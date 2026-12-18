@@ -8,6 +8,34 @@ export function normalizeSymbol(exchange, ticker) {
   const symbol = exchange + ':' + ticker.trim().toUpperCase();
   return validSymbol(symbol) ? symbol : null;
 }
+export function moveStock(symbols, from, to) {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 ||
+      from >= symbols.length || to >= symbols.length || from === to) return symbols;
+  const ordered = [...symbols];
+  ordered.splice(to,0,ordered.splice(from,1)[0]);
+  return ordered;
+}
+// The URL holds ticker identifiers only. Explicit links restore a watchlist even
+// after an in-app browser clears localStorage or on another device.
+export function watchlistFromURL(href) {
+  try {
+    const params=new URL(href).searchParams;
+    if(!params.has('wl'))return null;
+    const raw=params.get('wl');
+    const symbols=raw===''?[]:raw.split(',');
+    if(symbols.length>LIMIT || symbols.some(s=>!validSymbol(s)) ||
+        new Set(symbols).size!==symbols.length)return null;
+    const selected=params.get('sel');
+    return {symbols,active:symbols.includes(selected)?selected:symbols[0]??null};
+  } catch {return null;}
+}
+export function watchlistURL(href,symbols,active,forSharing=false) {
+  const url=new URL(href);
+  url.searchParams.set('wl',symbols.join(','));
+  if(active)url.searchParams.set('sel',active);else url.searchParams.delete('sel');
+  if(forSharing)url.hash='stocks';
+  return url.href;
+}
 export function restore(raw) {
   try {
     const value = JSON.parse(raw);
@@ -24,11 +52,16 @@ if(typeof document !== 'undefined') {
   const root = $('stocks');
   let raw;
   try { raw=localStorage.getItem(STORAGE); } catch {}
-  let {symbols,active}=restore(raw), loaded=false, language='',theme='', message='';
-  let tapeKey='',chartKey='';
+  const explicit=watchlistFromURL(location.href);
+  let {symbols,active}=explicit??restore(raw), loaded=false, language='',theme='', message='';
+  let tapeKey='',chartKey='',drag=null,dragFrame=0;
+  const list=$('stock-list');
   const en=()=>document.documentElement.lang==='en';
   const t=(th,eng)=>en()?eng:th;
   function save(){
+    const backup=watchlistURL(location.href,symbols,active);
+    try{history.replaceState(history.state,'',backup);}catch{}
+    if(!$('stock-backup-field').hidden)$('stock-backup-url').value=watchlistURL(location.href,symbols,active,true);
     try { localStorage.setItem(STORAGE,JSON.stringify({symbols,active})); return true; }
     catch { return false; }
   }
@@ -40,7 +73,10 @@ if(typeof document !== 'undefined') {
       limit:t('ติดดาวได้สูงสุด 15 ตัว ลบตัวเดิมก่อน','Maximum 15 stocks. Remove one first.'),
       added:t('เพิ่มหุ้นในรายการแล้ว','Added to watchlist'),
       removed:t('นำหุ้นออกจากรายการแล้ว','Removed from watchlist'),
-      storage:t('บันทึกบนอุปกรณ์ไม่ได้ รายการใช้ได้จนกว่าจะปิดหน้า','Could not save locally. This list is available for this visit.'),
+      moved:t('บันทึกลำดับใหม่แล้ว','Watchlist order saved'),
+      storage:t('เก็บในอุปกรณ์ไม่ได้ ใช้ลิงก์สำรองเพื่อคืนค่ารายการ','Could not save locally. Use the backup link to restore your list.'),
+      copied:t('คัดลอกลิงก์แล้ว เก็บไว้เปิดคืนค่ารายการได้','Link copied. Save it to restore this watchlist.'),
+      copyManual:t('คัดลอกลิงก์จากช่องด้านล่างเพื่อเก็บไว้','Copy the link below to save your watchlist.'),
       provider:t('โหลดกราฟจาก TradingView ไม่สำเร็จ เปิดลิงก์ด้านบนเพื่อดูข้อมูล','Could not load TradingView. Open the link above for prices.')
     };
     $('stock-status').textContent=messages[code]||'';
@@ -77,17 +113,99 @@ if(typeof document !== 'undefined') {
       else $('stock-chart').replaceChildren();
     }
   }
-  function renderList(focus){
+  function reorder(from,to,focus){
+    const ordered=moveStock(symbols,from,to);
+    if(ordered===symbols)return;
+    symbols=ordered;
+    const ok=save();
+    renderList(focus,'handle');
+    status(ok?'moved':'storage');
+  }
+  function clearDrag(){
+    if(!drag)return null;
+    const previous=drag;
+    drag=null;
+    cancelAnimationFrame(dragFrame);
+    dragFrame=0;
+    list.classList.remove('is-sorting');
+    for(const el of list.children)el.classList.remove('is-dragging','is-drop-target');
+    if(list.hasPointerCapture(previous.id))list.releasePointerCapture(previous.id);
+    return previous;
+  }
+  function targetAt(x,y){
+    const item=document.elementFromPoint(x,y)?.closest('[data-stock-item]');
+    return item && item.parentElement===list ? item : null;
+  }
+  function highlightTarget(){
+    const target=targetAt(drag.x,drag.y);
+    for(const el of list.children)el.classList.toggle('is-drop-target',el===target && el.dataset.stockItem!==drag.symbol);
+    return target;
+  }
+  function scrollDrag(){
+    if(!drag)return;
+    // Only the handle disables regular touch scroll. Near viewport edges, scroll
+    // the page to let longer watchlists be reordered with one continuous gesture.
+    const edge=64;
+    const delta=drag.y<edge ? -Math.ceil((edge-drag.y)/5) :
+      drag.y>innerHeight-edge ? Math.ceil((drag.y-(innerHeight-edge))/5) : 0;
+    if(delta){window.scrollBy({top:delta,behavior:'instant'}); highlightTarget();}
+    dragFrame=requestAnimationFrame(scrollDrag);
+  }
+  list.addEventListener('pointerdown',event=>{
+    const handle=event.target.closest('.stock-handle');
+    if(!handle || !event.isPrimary || event.button!==0 || drag)return;
+    const item=handle.closest('[data-stock-item]');
+    event.preventDefault();
+    drag={id:event.pointerId,symbol:item.dataset.stockItem,x:event.clientX,y:event.clientY};
+    list.classList.add('is-sorting');item.classList.add('is-dragging');
+    try {list.setPointerCapture(event.pointerId);} catch {}
+    dragFrame=requestAnimationFrame(scrollDrag);
+  });
+  list.addEventListener('pointermove',event=>{
+    if(!drag || event.pointerId!==drag.id)return;
+    drag.x=event.clientX;drag.y=event.clientY;
+    highlightTarget();
+  });
+  list.addEventListener('pointerup',event=>{
+    if(!drag || event.pointerId!==drag.id)return;
+    const target=targetAt(event.clientX,event.clientY)?.dataset.stockItem;
+    const previous=clearDrag();
+    if(target)reorder(symbols.indexOf(previous.symbol),symbols.indexOf(target),previous.symbol);
+  });
+  for(const name of ['pointercancel','lostpointercapture'])list.addEventListener(name,event=>{
+    if(drag?.id===event.pointerId)clearDrag();
+  });
+  function renderList(focus,focusKind='select'){
+    clearDrag();
     $('stocks-count').textContent=symbols.length+' / '+LIMIT;
     $('stock-tickers').hidden=!symbols.length;
     $('stock-chart-panel').hidden=!active;
     $('stock-empty').hidden=!!active;
     $('stock-chart-title').textContent=active||'';
     if(active) $('stock-source').href=sourceURL(active); else $('stock-source').removeAttribute('href');
-    const list=$('stock-list'); list.replaceChildren();
+    $('stock-sort-help').hidden=symbols.length<2;
+    list.replaceChildren();
     for(const symbol of symbols){
-      const li=document.createElement('li');
-      const select=document.createElement('button'); select.type='button'; select.textContent=symbol; select.dataset.stock=symbol;
+      const li=document.createElement('li');li.dataset.stockItem=symbol;
+      const handle=document.createElement('button');handle.type='button';handle.className='stock-handle';handle.dataset.handle=symbol;
+      handle.setAttribute('aria-label',t('จัดลำดับ '+symbol,'Reorder '+symbol));
+      handle.setAttribute('aria-describedby','stock-sort-help');
+      handle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg>';
+      handle.disabled=symbols.length<2;
+      handle.onkeydown=event=>{
+        const step=['ArrowLeft','ArrowUp'].includes(event.key)?-1:['ArrowRight','ArrowDown'].includes(event.key)?1:0;
+        if(!step && !['Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const from=symbols.indexOf(symbol);
+        const to=event.key==='Home'?0:event.key==='End'?symbols.length-1:from+step;
+        reorder(from,to,symbol);
+      };
+      const select=document.createElement('button'); select.type='button'; select.dataset.stock=symbol;
+      select.setAttribute('aria-label',symbol);select.className='stock-select';
+      const [exchange,ticker]=symbol.split(':');
+      const name=document.createElement('span');name.textContent=ticker;
+      const market=document.createElement('small');market.textContent=exchange;
+      select.append(name,market);
       select.setAttribute('aria-pressed',String(symbol===active));
       select.onclick=()=>{active=symbol;const ok=save();renderList(symbol);status(ok?'':'storage');};
       const remove=document.createElement('button'); remove.type='button'; remove.className='stock-star'; remove.textContent='★';
@@ -98,10 +216,10 @@ if(typeof document !== 'undefined') {
         if(active===symbol)active=symbols[Math.min(i,symbols.length-1)]??null;
         const ok=save();renderList(symbols[Math.min(i,symbols.length-1)]??'input');status(ok?'removed':'storage');
       };
-      li.append(select,remove);list.append(li);
+      li.append(handle,select,remove);list.append(li);
     }
     if(focus==='input') $('stock-symbol').focus();
-    else if(focus) [...list.querySelectorAll('[data-stock]')].find(b=>b.dataset.stock===focus)?.focus();
+    else if(focus) [...list.querySelectorAll(focusKind==='handle'?'[data-handle]':'[data-stock]')].find(b=>(focusKind==='handle'?b.dataset.handle:b.dataset.stock)===focus)?.focus({preventScroll:focusKind==='handle'});
     renderWidgets();
   }
   function translate(){
@@ -112,6 +230,10 @@ if(typeof document !== 'undefined') {
       'stock-exchange-label':t('ตลาด','Exchange'),
       'stock-symbol-label':t('ตัวย่อหุ้น','Symbol'),
       'stock-add-label':t('ติดดาว','Star'),
+      'stock-backup':t('คัดลอกลิงก์รายการ','Copy watchlist link'),
+      'stock-backup-label':t('ลิงก์สำรอง Watchlist','Watchlist backup link'),
+      'stock-backup-note':t('เก็บลิงก์ไว้เพื่อคืนรายการเดิมเมื่อเปลี่ยนเบราว์เซอร์หรือเครื่อง','Save the link to restore this list in another browser or device.'),
+      'stock-sort-help':t('ลากปุ่มหกจุดเพื่อจัดลำดับ หรือใช้ปุ่มลูกศรบนคีย์บอร์ด','Drag the six-dot handle to reorder, or use arrow keys.'),
       'stock-empty':t('ติดดาวหุ้นเพื่อดูราคาและกราฟย้อนหลัง','Star a stock to view quotes and historical charts'),
       'stock-notice':t('ข้อมูลจาก Cboe One เป็นแบบล่าช้า รายการติดดาวเก็บบนอุปกรณ์นี้เท่านั้น ไม่ได้จัดเก็บราคาหุ้นใน Market Year','Cboe One data is delayed. Watchlist stays on this device; Market Year does not store stock prices.')
     };
@@ -120,6 +242,19 @@ if(typeof document !== 'undefined') {
     $('stock-list').setAttribute('aria-label',t('หุ้นที่ติดดาว','Starred stocks'));
     status(message);renderList();
   }
+  $('stock-backup').addEventListener('click',async()=>{
+    const link=watchlistURL(location.href,symbols,active,true);
+    try {
+      await navigator.clipboard.writeText(link);
+      $('stock-backup-field').hidden=true;
+      status('copied');
+    } catch {
+      const field=$('stock-backup-url');
+      $('stock-backup-field').hidden=false;
+      field.value=link;field.focus();field.select();
+      status('copyManual');
+    }
+  });
   $('stock-form').addEventListener('submit',event=>{
     event.preventDefault();
     const symbol=normalizeSymbol($('stock-exchange').value,$('stock-symbol').value);
@@ -131,6 +266,7 @@ if(typeof document !== 'undefined') {
   });
   language=document.documentElement.lang;theme=document.documentElement.dataset.theme;
   translate();
+  if(explicit&&!save())status('storage');
   new MutationObserver(()=>{
     if(language!==document.documentElement.lang){language=document.documentElement.lang;translate();}
     if(theme!==document.documentElement.dataset.theme){theme=document.documentElement.dataset.theme;renderWidgets();}
