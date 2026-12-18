@@ -449,3 +449,6 @@ dialog label,#fuel-picker span { font-size:.9rem; font-weight:550 }
 }
 
 #fuel-live-status,#gold-live-status { color:var(--muted); font-size:.75rem; line-height:1.35; }
+
+/* Match the full-bleed Home Screen icon in the existing header. */
+h1 img { border-radius: 22%; height:auto; aspect-ratio:1; flex:none }

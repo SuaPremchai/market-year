@@ -76,6 +76,8 @@ if(typeof document !== 'undefined') {
       moved:t('บันทึกลำดับใหม่แล้ว','Watchlist order saved'),
       storage:t('เก็บในอุปกรณ์ไม่ได้ ใช้ลิงก์สำรองเพื่อคืนค่ารายการ','Could not save locally. Use the backup link to restore your list.'),
       copied:t('คัดลอกลิงก์แล้ว เก็บไว้เปิดคืนค่ารายการได้','Link copied. Save it to restore this watchlist.'),
+      invalidBackup:t('ลิงก์สำรองไม่ถูกต้อง กรุณาใช้ลิงก์ Watchlist จาก Market Year','Invalid backup link. Use a Market Year watchlist link.'),
+      restored:t('กู้คืน Watchlist และลำดับเรียบร้อย','Watchlist and order restored'),
       copyManual:t('คัดลอกลิงก์จากช่องด้านล่างเพื่อเก็บไว้','Copy the link below to save your watchlist.'),
       provider:t('โหลดกราฟจาก TradingView ไม่สำเร็จ เปิดลิงก์ด้านบนเพื่อดูข้อมูล','Could not load TradingView. Open the link above for prices.')
     };
@@ -231,6 +233,9 @@ if(typeof document !== 'undefined') {
       'stock-symbol-label':t('ตัวย่อหุ้น','Symbol'),
       'stock-add-label':t('ติดดาว','Star'),
       'stock-backup':t('คัดลอกลิงก์รายการ','Copy watchlist link'),
+      'stock-restore-summary':t('กู้คืนจากลิงก์สำรอง','Restore from backup link'),
+      'stock-restore-label':t('วางลิงก์ Watchlist ที่เคยสำรองไว้','Paste your saved watchlist link'),
+      'stock-restore-button':t('แทนรายการปัจจุบัน','Replace current list'),
       'stock-backup-label':t('ลิงก์สำรอง Watchlist','Watchlist backup link'),
       'stock-backup-note':t('เก็บลิงก์ไว้เพื่อคืนรายการเดิมเมื่อเปลี่ยนเบราว์เซอร์หรือเครื่อง','Save the link to restore this list in another browser or device.'),
       'stock-sort-help':t('ลากปุ่มหกจุดเพื่อจัดลำดับ หรือใช้ปุ่มลูกศรบนคีย์บอร์ด','Drag the six-dot handle to reorder, or use arrow keys.'),
@@ -254,6 +259,20 @@ if(typeof document !== 'undefined') {
       field.value=link;field.focus();field.select();
       status('copyManual');
     }
+  });
+  $('stock-restore-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const field=$('stock-restore-url');
+    let backup=null;
+    try{
+      const url=new URL(field.value.trim());
+      const normalize=path=>path.replace(/index\.html$/,'').replace(/\/$/,'');
+      if(url.origin===location.origin&&normalize(url.pathname)===normalize(location.pathname))backup=watchlistFromURL(url.href);
+    }catch{}
+    if(!backup){status('invalidBackup');field.focus();return;}
+    symbols=backup.symbols;active=backup.active;
+    const ok=save();field.value='';$('stock-restore').open=false;
+    renderList();$('stock-restore-summary').focus();status(ok?'restored':'storage');
   });
   $('stock-form').addEventListener('submit',event=>{
     event.preventDefault();

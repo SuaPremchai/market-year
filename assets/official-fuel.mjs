@@ -286,7 +286,7 @@ export function mountOfficialFuel() {
 
   function translate() {
     document.documentElement.lang = lang;
-    document.title = 'Market Year · '+t('ราคาทองและน้ำมัน','Gold and fuel prices');
+    document.title = 'Market';
     for (const [id,pair] of Object.entries(copy)) $(id).textContent = t(...pair);
     for (const opt of product.options) opt.text = t(...names[opt.value]);
     for (const opt of year.options) opt.text = displayedYear(opt.value);

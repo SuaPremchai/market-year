@@ -58,3 +58,9 @@ No bulk historical OR archive is replicated here; the publisher's historical pag
 
 ### Live gold bars (GoldPrice88)
 Browser displays the newest published Thai 96.5% bar quote from the documented public [current JSON](https://goldprice88.com/api/v1/gold/current) with attribution to GoldPrice88 and canonical daily record; prior calendar-day close only from matching [daily JSON](https://goldprice88.com/api/v1/gold/daily?date=2026-12-17). The [data catalog](https://goldprice88.com/ข้อมูลราคาทอง) describes public reference data and attribution. The app does not scrape GTA, store the provider dataset in Git, or mirror a history feed. No signup/API key. Confirmed current #8 on 18 Dec matched GTA official. Fetch on open and every five minutes while visible; missing or old quotes explicitly dated, no guessed comparisons. If either API fails, retain dated saved snapshot or omit prior comparison as appropriate. Oil and stock updates are independent.
+
+
+### Market · Home Screen
+Home Screen name is **Market**. The same vector mark is used in the existing Market Year header and browser favicon; 180px Apple touch icon and 192/512px manifest PNG assets are full-bleed. The relative start URL and scope preserve GitHub Pages deployment. No service worker is added, so live data is not accidentally cached. If iOS keeps an existing old Home Screen icon, save the Watchlist backup link before adding the website again in Safari. Do not delete the old shortcut until the new one works.
+
+If installing into a new isolated Home Screen app, use **Restore from backup link** and paste the previously saved Market Year link to recover the watchlist directly in the new app without login or migration access.

@@ -3,8 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Market Year · Gold, Fuel & Stocks</title>
-  <link rel="icon" href="./assets/mark.svg?v=motion">
+  <title>Market</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg?v=market">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/market-icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Market">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#17395c">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/inter.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/plex-thai-600.woff2" crossorigin>
   <script>
@@ -13,11 +18,11 @@
         (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch {}
   </script>
-  <link rel="stylesheet" href="./assets/board.css?v=gold-live">
+  <link rel="stylesheet" href="./assets/board.css?v=market">
   <link rel="stylesheet" href="./assets/motion.css">
-  <link rel="stylesheet" href="./assets/stocks.css?v=watchlist-sort-backup">
-  <script type="module" src="./assets/stocks.mjs?v=watchlist-sort-backup"></script>
-  <script type="module" src="./assets/official-fuel.mjs?v=gold-live"></script>
+  <link rel="stylesheet" href="./assets/stocks.css?v=market">
+  <script type="module" src="./assets/stocks.mjs?v=market"></script>
+  <script type="module" src="./assets/official-fuel.mjs?v=market"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -33,7 +38,7 @@
   </svg>
   <header id="top">
     <div class="container bar">
-      <h1 lang="en"><img src="./assets/mark.svg?v=motion" width="34" height="32" alt="">Market Year</h1>
+      <h1 lang="en"><img src="./assets/mark.svg?v=market" width="32" height="32" alt="">Market Year</h1>
       <button class="primary" id="open-calculator" aria-haspopup="dialog">
         <svg aria-hidden="true"><use href="#calculator"/></svg><span id="calc-name">คำนวณราคา</span>
       </button>
@@ -123,6 +128,13 @@
       </div>
       <p id="stock-backup-note">เก็บลิงก์ไว้เพื่อคืนรายการเดิมเมื่อเปลี่ยนเบราว์เซอร์หรือเครื่อง</p>
       <label id="stock-backup-field" hidden><span id="stock-backup-label">ลิงก์สำรอง Watchlist</span><input type="url" readonly id="stock-backup-url"></label>
+      <details class="stock-restore" id="stock-restore">
+        <summary id="stock-restore-summary">กู้คืนจากลิงก์สำรอง</summary>
+        <form id="stock-restore-form">
+          <label for="stock-restore-url" id="stock-restore-label">วางลิงก์ Watchlist ที่เคยสำรองไว้</label>
+          <div><input id="stock-restore-url" type="url" autocomplete="off" required><button type="submit" class="primary" id="stock-restore-button">แทนรายการปัจจุบัน</button></div>
+        </form>
+      </details>
       <ul id="stock-list" class="stock-list" aria-label="หุ้นที่ติดดาว"></ul>
       <div id="stock-tickers" class="stock-tickers" hidden></div>
       <div id="stock-chart-panel" hidden>
