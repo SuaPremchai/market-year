@@ -135,3 +135,9 @@ for(const size of [180,192,512]){
 }
 for(const icon of manifest.icons)assert.equal(readFileSync(icon.src).readUInt32BE(16),Number(icon.sizes.split('x')[0]));
 console.log('PASS: Market Home Screen manifest, Apple title and valid PNG sizes');
+const {initialWatchlist}=await import('./assets/stocks.mjs');
+const newer={symbols:['NASDAQ:AAPL','NASDAQ:MU'],active:'NASDAQ:AAPL'};
+assert.deepEqual(initialWatchlist(JSON.stringify(newer),share),{current:newer,importBackup:false,offerRestore:true});
+assert.deepEqual(initialWatchlist(null,share),{current:watchlistFromURL(share),importBackup:true,offerRestore:false});
+assert.deepEqual(initialWatchlist('{"symbols":[],"active":null}',share),{current:{symbols:[],active:null},importBackup:false,offerRestore:true});
+console.log('PASS: old backup URL cannot overwrite saved or intentionally empty watchlists');

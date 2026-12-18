@@ -36,7 +36,7 @@ export function watchlistURL(href,symbols,active,forSharing=false) {
   if(forSharing)url.hash='stocks';
   return url.href;
 }
-export function restore(raw) {
+export function savedWatchlist(raw) {
   try {
     const value = JSON.parse(raw);
     if (Array.isArray(value?.symbols)) {
@@ -44,7 +44,21 @@ export function restore(raw) {
       return {symbols, active:symbols.includes(value.active)?value.active:symbols[0]??null};
     }
   } catch {}
-  return {symbols:[...DEFAULTS],active:DEFAULTS[0]};
+  return null;
+}
+export function restore(raw) {
+  return savedWatchlist(raw)??{symbols:[...DEFAULTS],active:DEFAULTS[0]};
+}
+export function initialWatchlist(raw, href) {
+  const saved=savedWatchlist(raw), backup=watchlistFromURL(href);
+  const differs=!!(saved&&backup&&(saved.active!==backup.active||
+    saved.symbols.join(',')!==backup.symbols.join(',')));
+  return {current:saved??backup??restore(null),importBackup:!saved&&!!backup,offerRestore:differs};
+}
+function cleanWatchlistURL(href){
+  const url=new URL(href);
+  url.searchParams.delete('wl');url.searchParams.delete('sel');
+  return url.href;
 }
 
 if(typeof document !== 'undefined') {
@@ -52,20 +66,23 @@ if(typeof document !== 'undefined') {
   const root = $('stocks');
   let raw;
   try { raw=localStorage.getItem(STORAGE); } catch {}
-  const explicit=watchlistFromURL(location.href);
-  let {symbols,active}=explicit??restore(raw), loaded=false, language='',theme='', message='';
+  const originalURL=location.href;
+  const initial=initialWatchlist(raw,originalURL);
+  let {symbols,active}=initial.current, loaded=false, language='',theme='', message='';
   let tapeKey='',chartKey='',drag=null,dragFrame=0;
   const widgetStates={ticker:'idle',chart:'idle'}, widgetCleanup=new WeakMap();
   let recoveredOnResume=false;
   const list=$('stock-list');
   const en=()=>document.documentElement.lang==='en';
   const t=(th,eng)=>en()?eng:th;
+  function replaceURL(href){try{if(href!==location.href)history.replaceState(history.state,'',href);}catch{}}
   function save(){
     const backup=watchlistURL(location.href,symbols,active);
-    try{history.replaceState(history.state,'',backup);}catch{}
+    let saved=false;
+    try { localStorage.setItem(STORAGE,JSON.stringify({symbols,active})); saved=true; }catch{}
+    replaceURL(saved?cleanWatchlistURL(location.href):backup);
     if(!$('stock-backup-field').hidden)$('stock-backup-url').value=watchlistURL(location.href,symbols,active,true);
-    try { localStorage.setItem(STORAGE,JSON.stringify({symbols,active})); return true; }
-    catch { return false; }
+    return saved;
   }
   function status(code){
     message=code;
@@ -79,6 +96,7 @@ if(typeof document !== 'undefined') {
       storage:t('เก็บในอุปกรณ์ไม่ได้ ใช้ลิงก์สำรองเพื่อคืนค่ารายการ','Could not save locally. Use the backup link to restore your list.'),
       copied:t('คัดลอกลิงก์แล้ว เก็บไว้เปิดคืนค่ารายการได้','Link copied. Save it to restore this watchlist.'),
       invalidBackup:t('ลิงก์สำรองไม่ถูกต้อง กรุณาใช้ลิงก์ Watchlist จาก Market Year','Invalid backup link. Use a Market Year watchlist link.'),
+      backupPending:t('เก็บ Watchlist เดิมไว้แล้ว หากต้องการใช้ลิงก์นี้ ให้กดแทนรายการปัจจุบัน','Saved watchlist kept. To use this link, choose Replace current list.'),
       restored:t('กู้คืน Watchlist และลำดับเรียบร้อย','Watchlist and order restored'),
       copyManual:t('คัดลอกลิงก์จากช่องด้านล่างเพื่อเก็บไว้','Copy the link below to save your watchlist.'),
       provider:t('โหลดกราฟจาก TradingView ไม่สำเร็จ เปิดลิงก์ด้านบนเพื่อดูข้อมูล','Could not load TradingView. Open the link above for prices.')
@@ -337,7 +355,16 @@ if(typeof document !== 'undefined') {
   });
   language=document.documentElement.lang;theme=document.documentElement.dataset.theme;
   translate();
-  if(explicit&&!save())status('storage');
+  if(initial.importBackup){
+    if(!save())status('storage');
+  }else if(savedWatchlist(raw)){
+    replaceURL(cleanWatchlistURL(location.href));
+    if(initial.offerRestore){
+      $('stock-restore-url').value=originalURL;
+      $('stock-restore').open=true;
+      status('backupPending');
+    }
+  }
   new MutationObserver(()=>{
     if(language!==document.documentElement.lang){language=document.documentElement.lang;translate();}
     if(theme!==document.documentElement.dataset.theme){theme=document.documentElement.dataset.theme;renderWidgets();}
