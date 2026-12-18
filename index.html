@@ -15,8 +15,8 @@
   </script>
   <link rel="stylesheet" href="./assets/board.css?v=or-live">
   <link rel="stylesheet" href="./assets/motion.css">
-  <link rel="stylesheet" href="./assets/stocks.css?v=watchlist">
-  <script type="module" src="./assets/stocks.mjs?v=watchlist"></script>
+  <link rel="stylesheet" href="./assets/stocks.css?v=watchlist-sort-backup">
+  <script type="module" src="./assets/stocks.mjs?v=watchlist-sort-backup"></script>
   <script type="module" src="./assets/official-fuel.mjs?v=or-live"></script>
 </head>
 <body>
@@ -116,6 +116,12 @@
         <button id="stock-add" class="primary" type="submit"><span aria-hidden="true">★</span><span id="stock-add-label">ติดดาว</span></button>
       </form>
       <p id="stock-status" role="status" aria-live="polite"></p>
+      <div class="stock-tools">
+        <p id="stock-sort-help">ลากปุ่มหกจุดเพื่อจัดลำดับ หรือใช้ปุ่มลูกศรบนคีย์บอร์ด</p>
+        <button type="button" id="stock-backup">คัดลอกลิงก์รายการ</button>
+      </div>
+      <p id="stock-backup-note">เก็บลิงก์ไว้เพื่อคืนรายการเดิมเมื่อเปลี่ยนเบราว์เซอร์หรือเครื่อง</p>
+      <label id="stock-backup-field" hidden><span id="stock-backup-label">ลิงก์สำรอง Watchlist</span><input type="url" readonly id="stock-backup-url"></label>
       <ul id="stock-list" class="stock-list" aria-label="หุ้นที่ติดดาว"></ul>
       <div id="stock-tickers" class="stock-tickers" hidden></div>
       <div id="stock-chart-panel" hidden>

@@ -122,6 +122,34 @@ for(const width of [390,1280]){
   await until(()=>find('#stock-list li'));
   check(find('#stocks-count').textContent==='2 / 15','initial MU and ANT watchlist');
   check(find('[data-stock="NASDAQ:MU"]').getAttribute('aria-pressed')==='true','initial chart');
+  const stockOrder=()=>[...frame.contentDocument.querySelectorAll('[data-stock-item]')].map(el=>el.dataset.stockItem).join('|');
+  const key=(symbol,key)=>find('[data-handle="'+symbol+'"]').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+  key('NASDAQ:ANT','ArrowLeft');
+  check(stockOrder()==='NASDAQ:ANT|NASDAQ:MU','keyboard reorder');
+  check(find('#stock-chart-title').textContent==='NASDAQ:MU','reordering keeps active chart');
+  check(JSON.parse(localStorage.getItem('market-year-stock-watchlist-v1')).symbols.join('|')===stockOrder(),'ordered watchlist persisted');
+  check(find('[data-handle="NASDAQ:ANT"]')===frame.contentDocument.activeElement,'keyboard focus follows handle');
+  find('#stock-list').scrollIntoView({behavior:'instant',block:'center'});
+  const drag=(from,to,cancel=false)=>{
+    const source=find('[data-handle="'+from+'"]'), target=find('[data-stock-item="'+to+'"]'), r=target.getBoundingClientRect(), q=source.getBoundingClientRect();
+    const start={clientX:q.left+q.width/2,clientY:q.top+q.height/2};
+    const end={clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+    const fire=(el,type,pos)=>el.dispatchEvent(new frame.contentWindow.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:7,pointerType:width===390?'touch':'mouse',isPrimary:true,button:0,...pos}));
+    check(frame.contentDocument.elementFromPoint(end.clientX,end.clientY)?.closest('[data-stock-item]')===target,'drop target in viewport');
+    fire(source,'pointerdown',start);
+    fire(find('#stock-list'),'pointermove',end);
+    check(target.classList.contains('is-drop-target'),'drop target visual feedback');
+    fire(find('#stock-list'),cancel?'pointercancel':'pointerup',end);
+    check(!find('#stock-list').classList.contains('is-sorting'),'drag cleans up');
+  };
+  drag('NASDAQ:ANT','NASDAQ:MU',true);
+  check(stockOrder()==='NASDAQ:ANT|NASDAQ:MU','cancel leaves order unchanged');
+  drag('NASDAQ:ANT','NASDAQ:MU');
+  check(stockOrder()==='NASDAQ:MU|NASDAQ:ANT','touch or pointer drag reorder');
+  check(find('#stock-chart-title').textContent==='NASDAQ:MU','drag preserves chart');
+  check(JSON.parse(localStorage.getItem('market-year-stock-watchlist-v1')).symbols.join('|')===stockOrder(),'drag order saved');
+  check(new URL(frame.contentWindow.location.href).searchParams.get('wl')==='NASDAQ:MU,NASDAQ:ANT','drag order in backup URL');
+
   find('[data-stock="NASDAQ:ANT"]').click();
   check(find('#stock-chart-title').textContent==='NASDAQ:ANT','select ANT chart');
   select('#stock-exchange','NYSE');
@@ -158,9 +186,11 @@ for(const width of [390,1280]){
 for(const width of [390,1280]) {
   localStorage.setItem('market-year-language','th');
   const frame=document.createElement('iframe'); frame.width=width; frame.height=920;
-  frame.src='/index.html?or-live=1'; document.body.append(frame);
+  frame.src='/index.html?or-live=1&wl=NYSE%3AKO%2CNASDAQ%3AMU&sel=NYSE%3AKO'; document.body.append(frame);
   const find=s=>frame.contentDocument?.querySelector(s);
   await until(()=>find('#fuel-live-status')?.textContent.includes('อัปเดตอัตโนมัติ')).catch(e=>{throw Error(e.message+' '+find('#fuel-live-status')?.textContent);});
+  await until(()=>find('[data-stock-item="NYSE:KO"]'));
+  check([...frame.contentDocument.querySelectorAll('[data-stock-item]')].map(x=>x.dataset.stockItem).join('|')==='NYSE:KO|NASDAQ:MU' && find('#stock-chart-title').textContent==='NYSE:KO','backup link restores order and selection independently of old storage');
   check(find('#snapshot-diesel').nextElementSibling.querySelector('.quote').textContent==='39.00','automatic OR price shown');
   check(find('#snapshot-diesel').nextElementSibling.querySelector('small').textContent.includes('+0.36'),'automatic prior-day comparison');
   check(find('#snapshot-gold-date').dateTime==='2026-12-17T09:30:00+07:00' && find('#snapshot-buy').nextElementSibling.querySelector('.quote').textContent==='58,950','OR update leaves gold untouched');
@@ -204,7 +234,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
- const {stdout}=await promisify(execFile)(process.env.CHROME_BIN||'google-chrome',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--virtual-time-budget=24000','--dump-dom','http://127.0.0.1:'+server.address().port+'/browser-test'],{timeout:35000,maxBuffer:1000000});
+ const {stdout}=await promisify(execFile)(process.env.CHROME_BIN||'google-chrome',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--virtual-time-budget=24000','--dump-dom','http://127.0.0.1:'+server.address().port+'/browser-test'],{timeout:60000,maxBuffer:1000000});
  assert.equal(stdout.match(/<main id="result">([^<]+)/)?.[1],'PASS_BROWSER_390_1280');
  console.log('PASS_BROWSER_390_1280');
 }finally{server.close();}
