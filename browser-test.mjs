@@ -11,6 +11,7 @@ const until=async(fn)=>{for(let n=0;n<120;n++){const r=fn();if(r)return r;await 
 const check=(x,msg)=>{if(!x)throw Error(msg);};
 for(const width of [390,1280]){
   localStorage.removeItem('market-year-language');
+  localStorage.removeItem('market-year-stock-watchlist-v1');
   localStorage.setItem('market-year-theme','light');
   const frame=document.createElement('iframe');
   frame.width=width;frame.height=920;frame.src='/index.html?fail=1';document.body.append(frame);
@@ -118,6 +119,36 @@ for(const width of [390,1280]){
   find('#theme').click();
   check(frame.contentDocument.documentElement.dataset.theme==='dark','dark theme');
   find('#theme').click();
+  await until(()=>find('#stock-list li'));
+  check(find('#stocks-count').textContent==='2 / 15','initial MU and ANT watchlist');
+  check(find('[data-stock="NASDAQ:MU"]').getAttribute('aria-pressed')==='true','initial chart');
+  find('[data-stock="NASDAQ:ANT"]').click();
+  check(find('#stock-chart-title').textContent==='NASDAQ:ANT','select ANT chart');
+  select('#stock-exchange','NYSE');
+  input('#stock-symbol','ko');
+  find('#stock-add').click();
+  check(find('#stocks-count').textContent==='3 / 15' && find('#stock-chart-title').textContent==='NYSE:KO','add watchlist stock');
+  input('#stock-symbol','KO');find('#stock-add').click();
+  check(find('#stocks-count').textContent==='3 / 15' && find('#stock-status').textContent.includes('Already'),'no duplicates');
+  for(let i=0;i<12;i++){input('#stock-symbol','T'+i);find('#stock-add').click();}
+  check(find('#stocks-count').textContent==='15 / 15','15 stocks accepted');
+  input('#stock-symbol','IBM');find('#stock-add').click();
+  check(find('#stocks-count').textContent==='15 / 15' && find('#stock-status').textContent.includes('Maximum'),'16th stock refused');
+  find('[data-stock="NYSE:KO"]').nextElementSibling.click();
+  check(find('#stocks-count').textContent==='14 / 15' && !find('[data-stock="NYSE:KO"]'),'unstar');
+  const state=JSON.parse(localStorage.getItem('market-year-stock-watchlist-v1'));
+  check(state.symbols.length===14 && state.active==='NYSE:T11','watchlist persisted');
+  find('#stocks').scrollIntoView();
+  await until(()=>find('#stock-chart .tradingview-widget-container'));
+  check(find('#stock-chart script').textContent.includes('NYSE:T11'),'only active chart configured');
+  check(JSON.parse(find('#stock-tickers script').textContent).symbols.length===14,'ticker tape configured');
+  find('#theme').click();
+  await until(()=>JSON.parse(find('#stock-chart script').textContent).colorTheme==='dark');
+  find('#theme').click();
+  find('#th').click();
+  await until(()=>find('#stocks-title').textContent==='หุ้นสหรัฐฯ');
+  find('#en').click();
+  await until(()=>find('#stocks-title').textContent==='US stocks');
   find('.source summary').click();
   await until(()=>find('.source iframe').src.includes('lang=en'));
   check(frame.contentDocument.documentElement.scrollWidth<=width,'horizontal overflow '+width);
@@ -150,6 +181,7 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
   if(path==='/browser-test'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fixture);return;}
+  if(path.startsWith('/mock-widget-')){res.writeHead(200,{'Content-Type':'text/javascript'});res.end('');return;}
   if(path==='/mock-or'){res.end('OR board test stand-in');return;}
   if(path==='/mock-or-current'){
     if(url.searchParams.get('ok')!=='1'){res.writeHead(503);res.end();return;}
@@ -160,11 +192,11 @@ const server=createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':'application/json'});
     res.end(JSON.stringify({schema:1,source:'https://orapiweb.pttor.com/oilservice/OilPrice.asmx',unit:'THB/L',scope:'Bangkok',checkedAt,effectiveAt,prices:{diesel:39,g95:38.19,g91:37.82,e20:29.60},previousDate:prior,previous:{effectiveAt,prices:{diesel:38.64,g95:38.19,g91:37.82,e20:29.60}}}));return;
   }
-  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|official-fuel\.mjs|or-fuel-live\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!/^\/(index\.html|assets\/(board\.css|motion\.css|stocks\.css|stocks\.mjs|official-fuel\.mjs|or-fuel-live\.mjs|history\.mjs|calculator\.mjs|fonts\/(inter|plex-thai-[4567]00)\.woff2|(mark|gold|pump)\.svg)|data\/eppo-fuel-monthly\.json)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path.endsWith('.json') && fail){fail=false;res.writeHead(503);res.end();return;}
   if(url.searchParams.has('fail'))fail=true;
   try{
-    const body=path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or').replace('https://raw.githubusercontent.com/SuaPremchai/market-year/market-data/data/or-fuel-current.json','/mock-or-current?ok='+(url.searchParams.has('or-live')?'1':'0')):await readFile('.'+path);
+    const body=path==='/assets/stocks.mjs'?(await readFile('.'+path,'utf8')).replace('https://s3.tradingview.com/external-embedding/embed-widget-','/mock-widget-'):path==='/index.html'?(await readFile('.'+path,'utf8')).replace('https://www.pttor.com/oil_price_board','/mock-or').replace('https://raw.githubusercontent.com/SuaPremchai/market-year/market-data/data/or-fuel-current.json','/mock-or-current?ok='+(url.searchParams.has('or-live')?'1':'0')):await readFile('.'+path);
     const types={woff2:'font/woff2',svg:'image/svg+xml',css:'text/css',mjs:'text/javascript',json:'application/json',html:'text/html'};
     const contentType=types[path.split('.').at(-1)];
     res.writeHead(200,{'Content-Type':contentType+'; charset=utf-8'});res.end(body);

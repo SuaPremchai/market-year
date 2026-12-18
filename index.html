@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Market Year · ราคาทองและน้ำมัน</title>
+  <title>Market Year · Gold, Fuel & Stocks</title>
   <link rel="icon" href="./assets/mark.svg?v=motion">
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/inter.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/plex-thai-600.woff2" crossorigin>
@@ -15,6 +15,8 @@
   </script>
   <link rel="stylesheet" href="./assets/board.css?v=or-live">
   <link rel="stylesheet" href="./assets/motion.css">
+  <link rel="stylesheet" href="./assets/stocks.css?v=watchlist">
+  <script type="module" src="./assets/stocks.mjs?v=watchlist"></script>
   <script type="module" src="./assets/official-fuel.mjs?v=or-live"></script>
 </head>
 <body>
@@ -98,6 +100,34 @@
         </article>
       </div>
       <a class="jump" href="#monthly"><span id="jump-monthly">ดูย้อนหลังรายเดือน</span><svg aria-hidden="true"><use href="#chevron"/></svg></a>
+    </section>
+
+    <section id="stocks" class="stocks" aria-labelledby="stocks-title">
+      <div class="stocks-heading">
+        <div><span class="period-tag period-tag--daily" id="stocks-delay">ข้อมูลล่าช้า</span>
+          <h2 id="stocks-title">หุ้นสหรัฐฯ</h2>
+          <p id="stocks-description">ราคาและกราฟจาก TradingView · USD</p>
+        </div>
+        <span class="stocks-count" id="stocks-count" aria-live="polite">2 / 15</span>
+      </div>
+      <form id="stock-form" class="stock-form">
+        <label><span id="stock-exchange-label">ตลาด</span><select id="stock-exchange"><option>NASDAQ</option><option>NYSE</option><option>AMEX</option></select></label>
+        <label><span id="stock-symbol-label">ตัวย่อหุ้น</span><input id="stock-symbol" placeholder="เช่น AAPL" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+        <button id="stock-add" class="primary" type="submit"><span aria-hidden="true">★</span><span id="stock-add-label">ติดดาว</span></button>
+      </form>
+      <p id="stock-status" role="status" aria-live="polite"></p>
+      <ul id="stock-list" class="stock-list" aria-label="หุ้นที่ติดดาว"></ul>
+      <div id="stock-tickers" class="stock-tickers" hidden></div>
+      <div id="stock-chart-panel" hidden>
+        <div class="stock-chart-heading">
+          <h3 id="stock-chart-title"></h3>
+          <a id="stock-source" target="_blank" rel="noopener noreferrer">TradingView <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+        <div id="stock-chart" class="stock-chart"></div>
+      </div>
+      <p id="stock-empty" hidden>ติดดาวหุ้นเพื่อดูราคาและกราฟย้อนหลัง</p>
+      <p id="stock-notice">ข้อมูลจาก Cboe One เป็นแบบล่าช้า รายการติดดาวเก็บบนอุปกรณ์นี้เท่านั้น ไม่ได้จัดเก็บราคาหุ้นใน Market Year</p>
+      <noscript><p><a href="https://www.tradingview.com/symbols/NASDAQ-MU/">MU</a> · <a href="https://www.tradingview.com/symbols/NASDAQ-ANT/">ANT</a></p></noscript>
     </section>
 
     <section id="monthly" class="official" aria-labelledby="official-title">
