@@ -3,7 +3,7 @@
   "source": "https://orapiweb.pttor.com/oilservice/OilPrice.asmx",
   "unit": "THB/L",
   "scope": "Bangkok",
-  "checkedAt": "2026-12-18T08:28:40+07:00",
+  "checkedAt": "2026-12-19T08:11:55+07:00",
   "effectiveAt": "2026-12-12T05:00:00+07:00",
   "prices": {
     "diesel": 38.64,
@@ -11,7 +11,7 @@
     "g91": 37.82,
     "g95": 38.19
   },
-  "previousDate": "2026-12-17",
+  "previousDate": "2026-12-18",
   "previous": {
     "effectiveAt": "2026-12-12T05:00:00+07:00",
     "prices": {
